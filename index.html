@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3초 바라보기 시험</title>
+<meta name="claude:search" content="태블릿 앞 카메라로 학생이 왼쪽이나 오른쪽 큰 카드를 몇 초 동안 바라보면 그 카드가 골라지는 시선 선택 시험 페이지입니다. 처음에 왼쪽과 오른쪽을 차례로 바라보는 맞추기를 하고, 카드 둘레에 불이 차오르면 골라집니다. 연한 하늘색 바탕에 큰 흰 카드 두 장이 있는 화면입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e6f3fb;--ink:#14324a;--blue:#2a6fdb;--orange:#ff8a3d;--card:#fff;--muted:#5b7488}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Jua","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:inherit;cursor:pointer;border:0;border-radius:16px;min-height:52px;padding:10px 22px}
+button:focus-visible{outline:4px solid var(--orange);outline-offset:3px}
+.pri{background:var(--blue);color:#fff;font-size:24px}
+.sec{background:#fff;color:var(--ink);border:2px solid #b9d3e6}
+.scr{display:none;height:100%;flex-direction:column}
+.scr.on{display:flex}
+#start{align-items:center;justify-content:center;padding:24px;overflow:auto}
+.box{background:#fff;border-radius:28px;padding:28px 32px;max-width:720px;width:100%}
+h1{font-size:44px;line-height:1.1;margin:0 0 12px;font-weight:400}
+ol{padding-left:1.3em;margin:8px 0 16px}
+li{margin:4px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}
+select{font:inherit;font-size:20px;min-height:48px;border-radius:12px;border:2px solid #b9d3e6;padding:4px 10px;background:#fff;color:var(--ink)}
+.note{color:var(--muted);font-size:16px}
+#msg{color:#c0392b;min-height:1.5em}
+.top{padding:14px 24px 0;text-align:center;font-size:clamp(26px,4.2vw,44px)}
+.cards{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:4vw;padding:2vh 3vw}
+.card{--p:0;position:relative;border-radius:36px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;font-size:clamp(30px,5vw,60px);border:6px solid transparent;transition:transform .2s,opacity .2s}
+.card::before{content:"";position:absolute;inset:-14px;border-radius:44px;background:conic-gradient(var(--orange) calc(var(--p)*360deg),transparent 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:12px;pointer-events:none}
+.card.look{border-color:#ffd2b0}
+.card.dim{opacity:.35}
+.card.picked{transform:scale(1.04);border-color:var(--orange)}
+.card svg{width:min(26vw,38vh);height:auto}
+.calib .card{background:#d7e9f5;color:#7a93a6}
+.calib .card.target{background:#fff;color:var(--ink);border-color:var(--orange)}
+.dots{display:flex;gap:10px;justify-content:center}
+.dots i{width:22px;height:22px;border-radius:50%;background:#e9eef2}
+.dots i.f{background:var(--orange)}
+.bar{display:flex;gap:12px;align-items:center;padding:10px 18px 14px;flex-wrap:wrap}
+.face{display:flex;align-items:center;gap:8px;font-size:17px}
+.face b{width:16px;height:16px;border-radius:50%;background:#c0392b;display:inline-block}
+.face.ok b{background:#27ae60}
+.meter{flex:1;min-width:160px;height:14px;border-radius:7px;background:linear-gradient(90deg,#ffe3cf 0 30%,#fff 30% 70%,#ffe3cf 70%);position:relative}
+.meter span{position:absolute;top:-5px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--blue);left:50%;transition:left .1s}
+video{position:fixed;right:10px;top:10px;width:120px;border-radius:12px;transform:scaleX(-1);background:#000}
+video.hide{opacity:0;pointer-events:none}
+#load{align-items:center;justify-content:center;font-size:28px;text-align:center;padding:24px}
+@media(prefers-reduced-motion:reduce){.card,.meter span{transition:none}}
+</style>
+</head>
+<body>
+
+<section id="start" class="scr on">
+ <div class="box">
+  <h1>3초 바라보기 시험</h1>
+  <div>태블릿 앞 카메라로 학생이 바라보는 쪽 카드를 골라요.</div>
+  <ol>
+   <li>태블릿을 거치대에 가로로 세우고, 얼굴에서 40~50cm 떨어뜨려요.</li>
+   <li>얼굴이 밝게 보이게 해요. 뒤에 창문이 있으면 어두워져요.</li>
+   <li>처음에 왼쪽, 오른쪽 카드를 차례로 바라보며 맞추기를 해요.</li>
+   <li>한쪽 카드를 정한 시간 동안 바라보면 둘레에 불이 차고 골라져요.</li>
+  </ol>
+  <div class="row">
+   <label for="dwell">바라보는 시간</label>
+   <select id="dwell"><option value="2">2초</option><option value="3" selected>3초 (기본)</option><option value="4">4초</option><option value="5">5초</option><option value="6">6초</option></select>
+   <label for="cam">카메라 화면</label>
+   <select id="cam"><option value="1" selected>보이기</option><option value="0">숨기기</option></select>
+  </div>
+  <div class="row"><button class="pri" id="go">카메라 켜고 시작</button></div>
+  <div id="msg"></div>
+  <div class="note">영상은 이 태블릿 안에서만 쓰고, 저장하거나 밖으로 보내지 않아요. 처음 열 때 도구 파일(약 20MB)을 받아요.</div>
+ </div>
+</section>
+
+<section id="load" class="scr"><div id="loadtxt">준비하고 있어요…</div></section>
+
+<section id="calib" class="scr calib">
+ <div class="top" id="ctxt">왼쪽 카드를 봐요</div>
+ <div class="cards"><div class="card" id="c0">왼쪽</div><div class="card" id="c1">오른쪽</div></div>
+ <div class="dots" id="dots"></div>
+ <div class="bar"><div class="face" id="f1"><b></b><span>얼굴을 찾고 있어요</span></div></div>
+</section>
+
+<section id="play" class="scr">
+ <div class="top" id="q"></div>
+ <div class="cards"><div class="card" id="p0"></div><div class="card" id="p1"></div></div>
+ <div class="bar">
+  <div class="face" id="f2"><b></b><span>얼굴을 찾고 있어요</span></div>
+  <div class="meter" title="지금 보는 쪽"><span id="dot"></span></div>
+  <button class="sec" id="recal">다시 맞추기</button>
+  <button class="sec" id="home">처음으로</button>
+ </div>
+</section>
+
+<video id="v" playsinline muted></video>
+
+<script type="module">
+import {FilesetResolver,FaceLandmarker} from './lib/vision_bundle.mjs';
+{
+const $=id=>document.getElementById(id);
+const show=id=>{for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);};
+const say=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=.9;speechSynthesis.speak(u);}catch(e){}};
+
+// 그림 (간단한 선 그림)
+const ART={
+ rabbit:'<svg viewBox="0 0 100 100"><ellipse cx="38" cy="26" rx="8" ry="22" fill="#fff" stroke="#14324a" stroke-width="3"/><ellipse cx="62" cy="26" rx="8" ry="22" fill="#fff" stroke="#14324a" stroke-width="3"/><circle cx="50" cy="62" r="28" fill="#fff" stroke="#14324a" stroke-width="3"/><circle cx="40" cy="58" r="3.5" fill="#14324a"/><circle cx="60" cy="58" r="3.5" fill="#14324a"/><circle cx="50" cy="68" r="3" fill="#ff8aa0"/><circle cx="34" cy="70" r="5" fill="#ffd0d8"/><circle cx="66" cy="70" r="5" fill="#ffd0d8"/></svg>',
+ dog:'<svg viewBox="0 0 100 100"><ellipse cx="24" cy="48" rx="11" ry="20" fill="#b07a4a"/><ellipse cx="76" cy="48" rx="11" ry="20" fill="#b07a4a"/><circle cx="50" cy="55" r="28" fill="#f2d2a9" stroke="#14324a" stroke-width="3"/><circle cx="40" cy="50" r="3.5" fill="#14324a"/><circle cx="60" cy="50" r="3.5" fill="#14324a"/><ellipse cx="50" cy="63" rx="6" ry="4.5" fill="#14324a"/><path d="M44 71q6 5 12 0" fill="none" stroke="#14324a" stroke-width="3"/></svg>',
+ sea:'<svg viewBox="0 0 100 100"><circle cx="72" cy="28" r="12" fill="#ffc83d"/><path d="M5 60q11-10 22 0t23 0t22 0t23 0v35H5z" fill="#4fb3e8"/><path d="M5 75q11-8 22 0t23 0t22 0t23 0" fill="none" stroke="#fff" stroke-width="3"/></svg>',
+ forest:'<svg viewBox="0 0 100 100"><path d="M30 15l18 35H12z" fill="#3fa660"/><path d="M30 35l22 40H8z" fill="#2f8f50"/><rect x="26" y="75" width="8" height="15" fill="#8a5a33"/><path d="M70 25l16 30H54z" fill="#3fa660"/><path d="M70 42l20 36H50z" fill="#2f8f50"/><rect x="66" y="78" width="8" height="12" fill="#8a5a33"/></svg>',
+ happy:'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#ffd84d" stroke="#14324a" stroke-width="3"/><circle cx="37" cy="42" r="4.5" fill="#14324a"/><circle cx="63" cy="42" r="4.5" fill="#14324a"/><path d="M32 60q18 18 36 0" fill="none" stroke="#14324a" stroke-width="4" stroke-linecap="round"/></svg>',
+ sad:'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#9fd0f0" stroke="#14324a" stroke-width="3"/><circle cx="37" cy="42" r="4.5" fill="#14324a"/><circle cx="63" cy="42" r="4.5" fill="#14324a"/><path d="M34 70q16-14 32 0" fill="none" stroke="#14324a" stroke-width="4" stroke-linecap="round"/><path d="M63 50q-4 8 0 10q4-2 0-10" fill="#4fb3e8"/></svg>'
+};
+const QS=[
+ {q:'누구와 놀까요?',o:[['rabbit','토끼'],['dog','강아지']]},
+ {q:'어디로 갈까요?',o:[['sea','바다'],['forest','숲']]},
+ {q:'기분이 어때요?',o:[['happy','기뻐요'],['sad','슬퍼요']]}
+];
+
+// 카메라와 얼굴 찾기
+// 점검용: 주소 끝에 ?test 를 붙이면 가짜 방향 값을 넣을 수 있음
+let TEST=null;if(location.search.includes('test'))window.gzTest=f=>{TEST=f;};
+let fl=null,video=$('v'),lastT=-1,feat=null,faceOK=false;
+async function init(){
+ show('load');
+ $('loadtxt').textContent='카메라를 켜고 있어요…';
+ const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+ video.srcObject=stream;await video.play();
+ video.classList.toggle('hide',$('cam').value==='0');
+ $('loadtxt').textContent='얼굴 찾는 도구를 준비하고 있어요… (처음엔 1분쯤 걸릴 수 있어요)';
+ const fs=await FilesetResolver.forVisionTasks('./lib/wasm');
+ const opt=d=>({baseOptions:{modelAssetPath:'./lib/face_landmarker.task',delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true});
+ try{fl=await FaceLandmarker.createFromOptions(fs,opt('GPU'));}catch(e){fl=await FaceLandmarker.createFromOptions(fs,opt('CPU'));}
+ setFace(false);requestAnimationFrame(tick);
+}
+
+// 한 장면에서 '보는 방향' 값 3가지: 눈동자 움직임, 눈동자 위치, 고개 돌림
+const bs=(r,n)=>{const c=r.faceBlendshapes[0].categories.find(x=>x.categoryName===n);return c?c.score:0;};
+function features(r){
+ if(!r.faceLandmarks||!r.faceLandmarks.length)return null;
+ const L=r.faceLandmarks[0];
+ const eyeH=(bs(r,'eyeLookOutLeft')+bs(r,'eyeLookInRight'))-(bs(r,'eyeLookInLeft')+bs(r,'eyeLookOutRight'));
+ const ratio=(i,a,b)=>(L[i].x-L[a].x)/((L[b].x-L[a].x)||1e-6);
+ const iris=L.length>473?(ratio(468,33,133)+ratio(473,362,263))/2:0;
+ const m=r.facialTransformationMatrixes&&r.facialTransformationMatrixes[0]?r.facialTransformationMatrixes[0].data:null;
+ const yaw=m?Math.atan2(m[8],m[10]):0;
+ const blink=(bs(r,'eyeBlinkLeft')+bs(r,'eyeBlinkRight'))/2;
+ return {v:[eyeH,iris,yaw],blink};
+}
+function setFace(ok){for(const id of['f1','f2']){$(id).classList.toggle('ok',ok);$(id).lastChild.textContent=ok?'얼굴이 보여요':'얼굴이 안 보여요';}}
+
+let onFrame=null,prevNow=performance.now();
+function tick(){
+ const now=performance.now(),dt=Math.min(100,now-prevNow);prevNow=now;
+ if(fl&&video.readyState>=2&&video.currentTime!==lastT){
+  lastT=video.currentTime;
+  try{const r=fl.detectForVideo(video,now);feat=TEST?TEST():features(r);}catch(e){feat=null;}
+  const ok=!!feat;if(ok!==faceOK){faceOK=ok;setFace(ok);}
+ }
+ if(onFrame)onFrame(dt);
+ requestAnimationFrame(tick);
+}
+
+// 맞추기: 왼쪽·오른쪽을 두 번씩 바라봄
+let model=null;
+function calibrate(){
+ show('calib');
+ const steps=[0,1,0,1],samples=[[],[]];let k=0,t=0;
+ const dots=$('dots');dots.innerHTML=steps.map(()=>'<i></i>').join('');
+ const setStep=()=>{const s=steps[k];$('c0').classList.toggle('target',s===0);$('c1').classList.toggle('target',s===1);
+  $('ctxt').textContent=s===0?'왼쪽 카드를 봐요':'오른쪽 카드를 봐요';say($('ctxt').textContent);t=0;};
+ setStep();
+ onFrame=dt=>{
+  if(!faceOK)return;
+  t+=dt;
+  if(t>1300&&feat&&feat.blink<.5)samples[steps[k]].push(feat.v);
+  if(t>3300){dots.children[k].classList.add('f');k++;
+   if(k<steps.length)setStep();else{onFrame=null;finish(samples);}}
+ };
+}
+function finish(S){
+ if(S[0].length<10||S[1].length<10){$('ctxt').textContent='얼굴이 잘 안 보였어요. 다시 맞춰요.';setTimeout(calibrate,2000);return;}
+ const n=3,mean=a=>[...Array(n)].map((_,i)=>a.reduce((s,x)=>s+x[i],0)/a.length);
+ const mL=mean(S[0]),mR=mean(S[1]);
+ const sd=[...Array(n)].map((_,i)=>{const all=[...S[0].map(x=>x[i]-mL[i]),...S[1].map(x=>x[i]-mR[i])];return Math.sqrt(all.reduce((s,x)=>s+x*x,0)/all.length)+1e-4;});
+ const w=mL.map((l,i)=>(mR[i]-l)/(sd[i]*sd[i]));
+ const mid=mL.map((l,i)=>(l+mR[i])/2);
+ const proj=x=>x.reduce((s,xi,i)=>s+(xi-mid[i])*w[i],0);
+ const half=proj(mR)||1;
+ const score=x=>proj(x)/half; // 왼쪽 -1, 오른쪽 +1
+ const spread=Math.sqrt([...S[0],...S[1]].reduce((s,x,j)=>{const e=score(x)-(j<S[0].length?-1:1);return s+e*e;},0)/(S[0].length+S[1].length));
+ model={score,spread};
+ if(spread>.8){$('ctxt').textContent='왼쪽과 오른쪽이 잘 구분되지 않아요. 고개를 조금 더 돌려서 다시 맞춰요.';say($('ctxt').textContent);setTimeout(calibrate,3500);return;}
+ $('ctxt').textContent='잘했어요!';say('잘했어요');setTimeout(play,1200);
+}
+
+// 고르기
+let qi=0;
+function play(){
+ show('play');
+ const Q=QS[qi%QS.length];$('q').textContent=Q.q;say(Q.q);
+ const cards=[$('p0'),$('p1')];
+ cards.forEach((c,i)=>{c.innerHTML=ART[Q.o[i][0]]+'<div>'+Q.o[i][1]+'</div>';c.className='card';c.style.setProperty('--p',0);c.onclick=()=>pick(i);});
+ const dwell=+$('dwell').value*1000;let sm=0,side=-1,prog=0,done=false,wait=900;
+ function pick(i){if(done)return;done=true;onFrame=null;
+  cards.forEach((c,j)=>{c.classList.toggle('picked',j===i);c.classList.toggle('dim',j!==i);c.classList.remove('look');});
+  cards[i].style.setProperty('--p',1);
+  const w=Q.o[i][1],c=w.charCodeAt(w.length-1)-0xAC00;$('q').textContent=w+(c>=0&&c%28?'을':'를')+' 골랐어요!';say(Q.o[i][1]+', 골랐어요');
+  qi++;setTimeout(play,2800);}
+ onFrame=dt=>{
+  if(wait>0){wait-=dt;return;}
+  if(!faceOK||!feat){prog=Math.max(0,prog-dt/1500);}
+  else{
+   if(feat.blink<.5)sm=sm*.7+model.score(feat.v)*.3; // 눈 감은 순간은 방향을 바꾸지 않음
+   $('dot').style.left=(50+Math.max(-1,Math.min(1,sm))*40)+'%';
+   const s=sm<-.4?0:sm>.4?1:-1;
+   if(s!==side){ if(prog<.08||s!==-1&&side!==-1){side=s;prog=0;} else prog=Math.max(0,prog-dt/600); }
+   if(s===side&&side!==-1)prog+=dt/dwell;
+  }
+  cards.forEach((c,j)=>{const on=j===side;c.classList.toggle('look',on);c.style.setProperty('--p',on?Math.min(1,prog):0);});
+  if(side!==-1&&prog>=1)pick(side);
+ };
+}
+
+$('go').onclick=async()=>{
+ $('msg').textContent='';
+ try{if(!fl)await init();calibrate();}
+ catch(e){show('start');$('msg').textContent=(e&&e.name==='NotAllowedError')?'카메라 사용을 허용해 주세요. 주소창 옆 자물쇠를 눌러 카메라를 허용할 수 있어요.':'시작하지 못했어요: '+(e&&e.message||e);}
+};
+$('recal').onclick=()=>{onFrame=null;calibrate();};
+$('home').onclick=()=>{onFrame=null;show('start');};
+$('cam').onchange=()=>video.classList.toggle('hide',$('cam').value==='0');
+video.classList.add('hide');
+}
+</script>
+</body>
+</html>
