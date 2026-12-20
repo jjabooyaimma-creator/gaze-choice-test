@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>북적북적 이야기 만들기</title>
+<meta name="claude:search" content="특수학교 초등학생이 한 쪽씩 이어 가며 그림동화책의 글(이야기 내용)을 고르는 태블릿용 이야기 게임 앱입니다. 학생 수준에 따라 문장, 그림 상징과 음성, 큰 그림으로 선택지를 보여 주고 직접 누르기, 바라보기, 카메라로 고개 방향 바라보기, 스위치로 고릅니다. 앞 쪽과 주제에 이어지는 선택지만 보여 주고, 완성하면 그림 단계로 넘길 장면 정보와 교사 기록을 내보냅니다. 연한 하늘색 바탕에 파란 버튼과 흰 카드가 있는 큰 버튼 화면입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#E3F2FD;--card:#90CAF9;--card2:#BBDEFB;--plum:#2196F3;--pink:#0D47A1;--ink:#0D47A1;--muted:#1F5CA8;--line:#2196F3;--focus:#FFC93C;--paper:#fff;--paper-ink:#0B2A5B;
+ --fd:"Jua","Noto Sans KR",system-ui,sans-serif;--fb:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--fb);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:20px;min-height:48px;padding:10px 18px;background:var(--card2);font-weight:800}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+button.pri{background:var(--pink);color:#fff}button.ghost{background:transparent;border:2px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+select,input,textarea{background:#fff;color:var(--paper-ink);border:2px solid var(--line);border-radius:12px;padding:8px 10px;font-size:16px;min-height:44px}
+h1,h2,h3{font-family:var(--fd);font-weight:400;line-height:1.15;margin:0}
+h1{font-size:clamp(34px,6vw,54px)}h2{font-size:clamp(26px,4vw,38px)}h3{font-size:22px}
+#top{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:2px solid var(--card)}
+#top .who{flex:1;font-family:var(--fd);font-size:22px;display:flex;align-items:center;gap:10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--pink);color:#fff;border-radius:999px;padding:4px 14px;font-size:18px}
+#undo{background:var(--focus);color:#0B2A5B;font-size:20px;min-width:130px}
+#tmenu{font-size:14px;background:transparent;border:2px solid var(--line);min-width:64px}
+main{max-width:1240px;margin:0 auto;padding:18px 16px 60px}
+.center{text-align:center}
+.stack{display:grid;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;min-height:62vh}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.bookart{aspect-ratio:4/3;background:var(--card);border-radius:32px;position:relative;overflow:hidden}
+.chat{display:grid;gap:8px;max-height:46vh;overflow:auto;padding:4px}.bub{padding:10px 14px;border-radius:16px;max-width:88%;white-space:pre-wrap;font-size:16px}.bub.ai{background:#fff;border:2px solid var(--card)}.bub.me{background:var(--pink);color:#fff;justify-self:end}
+.castwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start}@media(max-width:860px){.castwrap{grid-template-columns:minmax(0,1fr)}}
+.bookart svg{width:100%;height:100%;display:block}
+.big{font-size:22px;min-height:64px;padding:14px 26px;border-radius:24px}
+.note{color:var(--muted);font-size:15px}
+.panel{background:var(--card2);border-radius:24px;padding:18px}
+.prev{display:flex;gap:12px;align-items:flex-start;background:#fff;border:2px solid var(--card);border-radius:18px;padding:12px 16px;font-size:18px}
+.tag{background:var(--pink);color:#fff;border-radius:999px;padding:2px 10px;font-size:14px;white-space:nowrap}
+.ask{display:flex;align-items:center;gap:12px;margin:14px 0}
+.spk{min-width:52px;padding:8px 12px;background:var(--plum);color:#fff}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+@media(max-width:700px){.cards{grid-template-columns:minmax(0,1fr)}.cards.lv-c{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cardx{position:relative;background:var(--paper);color:var(--paper-ink);border-radius:28px;padding:18px;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;border:6px solid #BBDEFB;font-weight:600}
+.cardx .em{font-size:64px;line-height:1}
+.cardx .lb{font-family:var(--fd);font-size:28px;color:#0D47A1}
+.cardx .tx{font-size:18px;line-height:1.45}
+.lv-a .cardx{align-items:flex-start;text-align:left;min-height:140px}
+.lv-a .cardx .tx{font-size:24px;font-weight:800}
+.lv-a .cardx .em{font-size:36px}
+.lv-c .cardx{min-height:300px}
+.lv-c .cardx .em{font-size:130px}
+.lv-c .cardx .lb{font-size:40px}
+.cardx.free{background:#E3F2FD;border:4px dashed var(--line)}
+.cardx.lit{border-color:var(--focus);box-shadow:0 0 0 6px var(--focus)}
+.cardx .ring{position:absolute;inset:-6px;border-radius:28px;pointer-events:none;background:conic-gradient(var(--focus) calc(var(--p,0)*360deg),transparent 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:8px;display:none}
+.dwell .cardx .ring,.cam .cardx .ring{display:block}
+.cards.cam{grid-template-columns:repeat(2,minmax(0,1fr))!important}.cam .cardx{min-height:min(52vh,420px);align-items:center!important;text-align:center!important}.cam .cardx .em{font-size:110px!important}
+#camb{font-size:15px;min-width:64px;background:transparent;border:2px solid var(--line)}#camb.on{background:#C8E6C9;border-color:#2E7D32;color:#1B5E20}
+.gzvid{position:fixed;right:10px;bottom:10px;width:128px;border-radius:12px;transform:scaleX(-1);background:#000;z-index:14;border:2px solid #fff}.gzvid.hide{opacity:0;pointer-events:none}
+.gzbar{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:12px;flex-wrap:wrap}.gzface{display:flex;gap:6px;align-items:center;font-size:15px}.gzface b{width:14px;height:14px;border-radius:50%;background:#c0392b;display:inline-block}.gzface.ok b{background:#27ae60}
+.gzm{width:min(420px,60vw);height:12px;border-radius:6px;background:linear-gradient(90deg,#FFE0B2 0 30%,#fff 30% 70%,#FFE0B2 70%);position:relative;border:1px solid var(--line)}.gzm i{position:absolute;top:-6px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#1565C0;left:50%}
+.gzcal{position:fixed;inset:0;z-index:16;background:var(--bg);display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:16px}.gzcal .t{font-family:var(--fd);font-size:clamp(26px,4vw,42px);text-align:center}
+.gzcal .hv{display:grid;grid-template-columns:1fr 1fr;gap:4vw}.gzcal .hv div{border-radius:32px;background:#D6E6F2;display:grid;place-items:center;font-family:var(--fd);font-size:clamp(30px,5vw,56px);color:#7a93a6;border:8px solid transparent}.gzcal .hv div.on{background:var(--paper);color:var(--paper-ink);border-color:var(--focus)}
+.gzcal .ft{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}.gzdots{display:flex;gap:8px}.gzdots i{width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--line)}.gzdots i.f{background:var(--focus)}
+.cardx .say{position:absolute;top:8px;right:8px;min-height:44px;min-width:44px;padding:4px;background:#E3F2FD;color:#0D47A1;border-radius:14px;font-size:20px}
+.hint{color:var(--muted);margin-top:12px;font-size:16px}
+.extras{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
+.think{display:grid;place-items:center;min-height:50vh;text-align:center;gap:18px;font-family:var(--fd);font-size:28px}
+.dots{display:flex;gap:10px}.dots i{width:18px;height:18px;border-radius:50%;background:var(--pink);animation:b 1s infinite alternate}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes b{to{transform:translateY(-14px);opacity:.5}}
+@media(prefers-reduced-motion:reduce){.dots i{animation:none}}
+.page{background:var(--paper);color:var(--paper-ink);border:2px solid var(--card);border-radius:28px;padding:24px;display:grid;gap:12px}
+.page .no{color:#2196F3;font-weight:800}
+.page .txt{font-family:var(--fd);font-size:clamp(24px,3.6vw,34px);line-height:1.35}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0D47A1;color:#fff;border:2px solid var(--focus);border-radius:18px;padding:12px 20px;z-index:20;font-size:18px;max-width:90vw}
+.over{position:fixed;inset:0;background:rgba(11,42,91,.55);display:grid;place-items:center;z-index:15;padding:16px}
+.dlg{background:var(--bg);border:3px solid var(--card);border-radius:24px;padding:22px;max-width:560px;width:100%;display:grid;gap:12px;max-height:90vh;overflow:auto}
+.picked{border:3px solid var(--card);background:var(--paper);color:var(--paper-ink);border-radius:32px;padding:30px;text-align:center;display:grid;gap:10px;place-items:center}
+.picked .em{font-size:110px;line-height:1}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.opt{border:3px solid #BBDEFB;background:var(--paper);color:var(--paper-ink);min-height:120px;border-radius:24px;display:grid;place-items:center;gap:4px;padding:12px;font-weight:800;font-size:20px}
+.opt .em{font-size:52px;line-height:1}
+.opt.on{box-shadow:0 0 0 6px var(--focus)}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--paper);color:var(--paper-ink);border-radius:14px;overflow:hidden}
+th,td{padding:8px 10px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}
+th{background:#E3F2FD}
+.scroll{overflow-x:auto}
+.stu{display:grid;gap:10px;background:var(--card2);border-radius:20px;padding:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.stu label{display:grid;gap:4px;font-size:14px;color:var(--ink);font-weight:700}
+.stu .nm{grid-column:1/-1;display:flex;gap:10px;align-items:center}
+.steps{display:flex;gap:6px;flex-wrap:wrap}.steps span{padding:4px 12px;border-radius:999px;background:var(--card2);font-size:14px}.steps span.on{background:var(--pink);color:#fff}
+pre{background:#0B2A5B;color:#E3F2FD;border-radius:12px;padding:12px;max-height:320px;overflow:auto;font-size:13px;white-space:pre-wrap}
+.booklist{display:grid;gap:10px}
+.booklist button{display:flex;justify-content:space-between;text-align:left;background:#fff;border:2px solid var(--card);padding:14px 18px}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main id="app"><div class="think"><div>북적북적 이야기 만들기</div><div class="dots"><i></i><i></i><i></i></div></div></main>
+<script>
+window.GENERIC_STAGES=[['시작','[주인공]가 [장소]에 있었어요.','[주인공]가 [장소]에서 하루를 시작했어요.','[주인공]가 [장소]에서 무언가를 발견했어요.'],
+  ['일이 생김','그때 특별한 일이 생겼어요.','[주인공]는 궁금한 것이 생겼어요.','도움이 필요한 친구를 만났어요.'],
+  ['생각하기','[주인공]는 어떻게 할지 생각했어요.','[주인공]는 친구와 의논했어요.','[주인공]는 용기를 냈어요.'],
+  ['해 보기','[주인공]는 직접 해 보았어요.','[주인공]는 친구와 힘을 모았어요.','[주인공]는 차근차근 해냈어요.'],
+  ['마음 나누기','모두 기뻐했어요.','서로 "고마워" 하고 말했어요.','[주인공]는 뿌듯했어요.'],
+  ['마무리','[주인공]의 하루가 즐겁게 끝났어요.','[주인공]는 오늘을 오래 기억하기로 했어요.','[주인공]는 "또 해 보고 싶어요!" 하고 말했어요.']];
+</script>
+<script>
+{
+/* ===== 기본 도구 ===== */
+const $=s=>document.querySelector(s);
+const use=n=>(window.claude&&window.claude.use)?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+function h(tag,a,...kids){const e=document.createElement(tag);if(a)for(const[k,v]of Object.entries(a)){if(v==null||v===false)continue;if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='class')e.className=v;else if(k==='style')e.style.cssText=v;else e.setAttribute(k,v===true?'':v);}
+ for(const c of kids.flat(9)){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}return e;}
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const clip=(s,n)=>String(s==null?'':s).slice(0,n);
+const today=()=>{const d=new Date();return `${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.(${'일월화수목금토'[d.getDay()]})`;};
+function toast(t,ms=2600){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=h('div',{class:'toast',role:'status'},t);document.body.append(e);setTimeout(()=>e.remove(),ms);}
+const hasBat=w=>{const c=String(w).trim().slice(-1).charCodeAt(0);if(c<0xAC00||c>0xD7A3)return false;return (c-0xAC00)%28!==0;};
+const isRieul=w=>{const c=String(w).trim().slice(-1).charCodeAt(0);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28===8;};
+const J={'가':['이','가'],'이':['이','가'],'는':['은','는'],'은':['은','는'],'를':['을','를'],'을':['을','를'],'와':['과','와'],'과':['과','와']};
+const josa=(w,p)=>w+(hasBat(w)?J[p][0]:J[p][1]);
+function fillT(s,hero,place){return String(s)
+ .replace(/\[주인공\](가|이|는|은|를|을|와|과)(?![가-힣])/g,(m,p)=>josa(hero,p)).replace(/\[주인공\]/g,hero)
+ .replace(/\[장소\](으로|로)/g,()=>place+(hasBat(place)&&!isRieul(place)?'으로':'로'))
+ .replace(/\[장소\](가|이|는|은|를|을|와|과)(?![가-힣])/g,(m,p)=>josa(place,p)).replace(/\[장소\]/g,place);}
+
+/* ===== 기본 자료 ===== */
+const KINDS=[['토끼','🐰'],['강아지','🐶'],['고양이','🐱'],['곰','🐻'],['병아리','🐥'],['여자아이','👧'],['남자아이','👦'],['펭귄','🐧'],['코끼리','🐘'],['다람쥐','🐿️']];
+const NAMES=['토리','콩콩이','뭉치','보리','방울이','초코','구름이','달콩이','꼬미','별이'];
+const PLACES={def:[['교실','🏫'],['운동장','⚽'],['집','🏠'],['공원','🌳'],['바닷가','🏖️'],['도서관','📚']],
+ safety:[['교실','🏫'],['복도','🚪'],['운동장','⚽'],['집','🏠'],['급식실','🍚'],['수영장','🏊']],
+ daily:[['집','🏠'],['교실','🏫'],['화장실','🚻'],['급식실','🍚'],['부엌','🍳'],['놀이터','🛝']],
+ env:[['공원','🌳'],['바닷가','🏖️'],['교실','🏫'],['산','⛰️'],['강가','🏞️'],['동네 길','🛣️']],
+ grad:[['교실','🏫'],['운동장','⚽'],['강당','🎤'],['도서관','📚'],['급식실','🍚'],['교문 앞','🚪']]};
+const EMOS=[{k:'happy',t:'기뻐요',p:'기뻤어요',e:'😄',f:'big happy smile'},{k:'excited',t:'신나요',p:'신났어요',e:'🤩',f:'excited, eyes sparkling, arms up'},
+ {k:'surprised',t:'놀라요',p:'깜짝 놀랐어요',e:'😮',f:'surprised, mouth open, eyes wide'},{k:'sad',t:'슬퍼요',p:'슬펐어요',e:'😢',f:'sad, small tear'},
+ {k:'curious',t:'궁금해요',p:'궁금했어요',e:'🤔',f:'curious, head tilted'},{k:'calm',t:'편안해요',p:'마음이 편안했어요',e:'😌',f:'calm gentle smile'},
+ {k:'nervous',t:'조마조마해요',p:'조마조마했어요',e:'😟',f:'a little worried, hands together'},{k:'proud',t:'뿌듯해요',p:'뿌듯했어요',e:'🥰',f:'proud, chest out, smiling'}];
+const LEVELS={a:{n:'가',present:'text',choices:3,input:'direct',voice:false},b:{n:'나',present:'both',choices:3,input:'direct',voice:true},c:{n:'다',present:'big',choices:2,input:'dwell',voice:true}};
+const PRESENT={text:'문장',both:'그림 상징+문장+음성',big:'큰 그림+음성'};
+const INPUT={direct:'직접 누르기',cam:'카메라로 바라보기(고개 방향)',dwell:'바라보기(시선·머무르기)',scan:'스위치(훑어 고르기)'};
+const TYPES={where:'어디로 갈까요?',who:'누구를 만날까요?',what:'무엇을 할까요?',how:'어떻게 할까요?'};
+const EMOJI_KEYS=[['책상','🪑'],['지진|흔들','🌏'],['불이|불을|연기|화재','🔥'],['물놀이|물에|물살|수영|바다|파도','🌊'],['눈|겨울','⛄'],['책상','🪑'],['계단','🪜'],['운동장','⚽'],['교실|공부','🏫'],['집|가족','🏠'],['손|씻','🧼'],['양치|이를','🪥'],['밥|급식|먹','🍚'],['선물|상자','🎁'],['사진|추억','📷'],['편지|쪽지','💌'],['친구|함께|같이','🧑‍🤝‍🧑'],['선생님','👩‍🏫'],['노래|음악','🎵'],['그림|그렸','🎨'],['꽃','🌸'],['나무|숲|공원','🌳'],['쓰레기|줍','🗑️'],['책|도서','📚'],['버스','🚌'],['공|놀','🏀'],['고마|사랑|마음','💗'],['웃|기뻐|신나','😄'],['울|슬퍼','😢'],['말했|외쳤|알렸','💬'],['약속','🤝'],['잠|밤','🌙'],['화장실','🚻'],['뜨거','♨️'],['구명조끼','🦺'],['경보|방송','📢'],['대피|나갔','🏃']];
+const guessEmoji=s=>{for(const[k,e]of EMOJI_KEYS)if(new RegExp(k).test(s))return e;return '📖';};
+const PACKS={},GEN=window.GENERIC_STAGES||[];
+
+/* ===== 상태와 저장 ===== */
+const LS='bukjeok_story_v1';
+const DEF_STU=()=>['학생A','학생B','학생C','학생D','학생E','학생F'].map((n,i)=>({id:uid(),name:n,...lvPreset(['a','b','c','a','b','c'][i]),dwell:5,scan:2.5,rate:1}));
+function lvPreset(l){const p=LEVELS[l];return {level:l,present:p.present,choices:p.choices,input:p.input,voice:p.voice};}
+const S={settings:{students:DEF_STU(),total:12,ai:true},books:[],book:null,screen:'home',dbOk:false};
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){if(d.settings)S.settings=d.settings;if(Array.isArray(d.books))S.books=d.books;}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({settings:S.settings,books:S.books}));}catch(e){}}
+let DB=null,UIDV=null;const chain={};
+function dbSet(path,obj){if(!DB)return;chain[path]=(chain[path]||Promise.resolve()).then(()=>DB.doc(path).set(JSON.parse(JSON.stringify(obj)))).catch(()=>{});}
+const P=()=>({set:`data/users/${UIDV}/settings`,books:`data/users/${UIDV}/lists/books`});
+function saveSettings(){saveLocal();if(DB)dbSet(P().set,{v:1,students:S.settings.students,total:S.settings.total,ai:S.settings.ai});}
+function saveBook(b){b.updated=Date.now();const i=S.books.findIndex(x=>x.id===b.id);if(i<0)S.books.unshift(b);else S.books[i]=b;saveLocal();if(DB)dbSet(P().books+'/'+b.id,b);}
+async function initDB(){const db=await use('db'),u=await use('user');if(!db||!u)return;let id=null;try{id=await u.id();}catch(e){}if(!id)return;DB=db;UIDV=id;
+ const to=new Promise((_,j)=>setTimeout(()=>j('t'),10000));
+ try{const [ss,bs]=await Promise.race([Promise.all([DB.doc(P().set).get(),DB.collection(P().books).get()]),to]);
+  S.dbOk=true;
+  if(ss.exists){const d=JSON.parse(JSON.stringify(ss.data()));S.settings={students:d.students||S.settings.students,total:d.total||12,ai:d.ai!==false};}
+  else if(!(ss.metadata&&ss.metadata.fromCache))saveSettings();
+  const remote=bs.docs.map(d=>JSON.parse(JSON.stringify(d.data())));const ids=new Set(remote.map(b=>b.id));
+  const merged=[...remote];for(const b of S.books){if(!ids.has(b.id)){merged.push(b);if(!(bs.metadata&&bs.metadata.fromCache))dbSet(P().books+'/'+b.id,b);}else{const r=remote.find(x=>x.id===b.id);if((b.updated||0)>(r.updated||0)){merged[merged.indexOf(r)]=b;dbSet(P().books+'/'+b.id,b);}}}
+  S.books=merged.sort((a,b)=>(b.updated||0)-(a.updated||0));saveLocal();
+  if(S.screen==='home')home();}catch(e){}}
+
+/* ===== 말하기 ===== */
+let TTS=null,speakTok=0;use('tts').then(t=>{TTS=t;});
+function stopSpeech(){speakTok++;try{TTS&&TTS.stop();}catch(e){}try{speechSynthesis.cancel();}catch(e){}}
+async function say1(t,rate){if(TTS){try{await TTS.speak(t,{rate:Math.min(1.5,Math.max(.7,rate||1)),language:'ko'});return;}catch(e){if(e&&e.code==='not_granted')TTS=null;else return;}}
+ if('speechSynthesis' in window){await new Promise(r=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=rate||1;u.onend=r;u.onerror=r;speechSynthesis.speak(u);setTimeout(r,9000);}catch(e){r();}});}}
+async function sayList(arr,rate){const my=++speakTok;try{TTS&&TTS.stop();}catch(e){}for(const t of arr){if(my!==speakTok)return false;await say1(t,rate);}return my===speakTok;}
+
+/* ===== AI ===== */
+async function ai(prompt,ms=30000,tier='quick'){if(!S.settings.ai)throw new Error('off');const s=await use('sample');if(!s)throw new Error('no-ai');
+ return Promise.race([s.json(prompt,{modelTier:tier,cache:false}),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);}
+function head(b){const st=b.setting||{};return `너는 '이야기 요정'이야. 특수학교 초등학생들이 한 쪽씩 이어 만드는 그림동화책의 이야기 도우미야.
+원칙:
+- 결정은 학생이 해. 너는 고를 거리만 만들어. 학생이 고른 내용은 바꾸지 마.
+- 선택지는 모두 좋은 답이어야 해. 추천·정답 표시 금지. 순서로 유도 금지.
+- 아주 쉬운 한국어, 존댓말 동화체(~했어요).
+- 무섭거나 다치거나 싸우는 내용, 놀리는 말, 실제 사람 이름 금지.
+- 아이들이 따라 하면 위험한 행동 금지: 높은 곳 오르기, 사람을 들어 올리기, 물·불·전기 장난, 차도·물가 혼자 가기, 입에 넣기. 어려움은 위험 없이 풀어(어른에게 부탁, 긴 막대·의자 대신 선생님 도움 등).
+- '그림 특징'(보조기구·안경 등)은 그림에 쓰는 정보야. 글에서 일부러 꺼내거나 약점처럼 쓰지 말고, 그 특징과 어긋나는 행동(예: 보행기를 쓰는 인물이 계단을 뛰어 내려가기)은 시키지 마. 필요하면 어른이 곁에서 돕게 해.
+${isTale(b)?`- 상상 동화야: 주제와 이어지는 신기한 일(말하는 물건·동물, 마법 같은 일)이 이야기의 씨앗이 돼. 그림책다운 상상과 두근거림을 살리되, 무섭지 않게, 주제와 배움에서 벗어나지 않게. 신기한 일은 이야기 줄기에 정한 것만 쓰고 쪽마다 새로 만들지 마.`:'- 생활 이야기야: 실제로 있을 법한 일로만. 마법·먼 곳 모험·엉뚱한 새 사건 금지. 안전·생활 주제는 바른 수칙과 순서만.'}
+- 이야기는 기승전결로 흘러가: 기(인물·장소 소개, 일이 시작됨) → 승(일이 커지고 친구들이 하나씩 함께함) → 전(작은 어려움이나 뜻밖의 일, 무섭지 않게) → 결(친구들이 잘하는 것을 모아 해결하고 따뜻하게 끝남).
+- 앞에서 고른 인물·물건·장소를 다시 써서 이야기가 이어지게 해.
+책 정보: 주제 ${b.topic.text} / 배우거나 느꼈으면 하는 것 ${b.topic.goal||'(없음)'} / 전체 ${b.total}쪽${b.topic.must?'\n꼭 넣을 내용·장면(이 순서로 이야기에 들어가게): '+mustList(b).join(' → '):''}${b.topic.extra?'\n나왔으면 하는 장소·인물·물건: '+b.topic.extra:''}${b.topic.avoid?'\n빼야 할 내용(절대 넣지 마): '+b.topic.avoid:''}
+${b.plot?'이야기 줄기: '+b.plot+'\n':''}${b.magic?'신기한 일: '+b.magic+'\n':''}${st.cast&&st.cast.length?`등장인물 ${st.cast.length}명(모두 이야기에 꼭 나와야 해. 이름 그대로 써, 처음 나올 때 소개하고 등장): ${st.cast.map(c=>`${c.name}(${(c.intro||'').replace(/[.。\s]+$/,'')}${c.look?'; 생김새 '+c.look:''}${c.trait?'; 그림 특징 '+c.trait:''})`).join(' / ')}\n주인공: ${st.hero==='__all'?'모두(함께 나오는 이야기, 한 사람만 돋보이지 않게 고루)':st.name} / 시작 장소 ${st.place||'(아직)'}`:`이야기 설정: 주인공 ${st.name||'(아직)'}(${st.kind||'?'}${st.look?', 생김새: '+st.look:''}) / 시작 장소 ${st.place||'(아직)'} / 친구 ${(st.friends||[]).join(', ')||'없음'}(친구는 처음 나올 때 소개하고 나서 등장)`}${b.state?'\n'+stateTxt(b):''}`;}
+const isTale=b=>((b.topic&&b.topic.mode)||'tale')==='tale';
+const PARTS={'기':'기(시작)','승':'승(펼쳐짐)','전':'전(어려움·뜻밖의 일)','결':'결(해결·마무리)'};
+const partFor=(no,total)=>{const r=(no-1)/Math.max(1,total);return r<.17?'기':r<.5?'승':r<.84?'전':'결';};
+const castNames=b=>((b.setting&&b.setting.cast)||[]).map(c=>c.name).filter(Boolean);
+/* 정한 등장인물이 모두 나오도록: 비어 있는 인물을 앞쪽 2/3 쪽에 한 명씩 등장시키고, 등장한 뒤로는 함께 있게 */
+function fixCast(b){const names=castNames(b);if(!names.length||!b.outline.length)return;const T=b.outline.length;
+ const heroAll=b.setting.hero==='__all';const hero=heroAll?null:b.setting.name;
+ for(const o of b.outline){o.cast=(o.cast||[]).filter(n=>names.includes(n));o.new=(o.new||[]).filter(n=>names.includes(n));}
+ const first={};b.outline.forEach((o,i)=>{for(const n of [...o.new,...o.cast])if(first[n]==null)first[n]=i;});
+ if(hero&&names.includes(hero))first[hero]=0;
+ const last=Math.max(2,Math.ceil(T*0.5));for(const n of names)if(first[n]!=null&&first[n]>=last)first[n]=null;
+ const missing=names.filter(n=>first[n]==null);
+ const cnt=i=>names.filter(n=>first[n]===i).length;missing.forEach(n=>{let best=1;for(let i=1;i<last;i++)if(cnt(i)<cnt(best))best=i;first[n]=Math.min(T-1,best);});
+ b.outline.forEach((o,i)=>{o.new=names.filter(n=>first[n]===i);const met=names.filter(n=>first[n]<=i);
+  o.cast=[...new Set([...(o.cast||[]).filter(n=>first[n]<=i),...o.new,...(hero&&first[hero]<=i?[hero]:[])])];if(!o.cast.length)o.cast=met.slice(0,3);
+  if(i>=T-2||o.part==='전'||o.part==='결')o.cast=met;});
+ /* 중심 인물: 새로 나온 인물 먼저, 아니면 가장 적게 중심이 된 인물(쪽에 나오는 인물 중) */
+ const used={};names.forEach(n=>used[n]=0);
+ b.outline.forEach(o=>{let f=names.includes(o.focus)&&o.cast.includes(o.focus)?o.focus:null;
+  if(!f||used[f]>Math.min(...o.cast.map(n=>used[n]))+1){f=(o.new&&o.new[0])||[...o.cast].sort((a,z)=>used[a]-used[z])[0];}
+  o.focus=f||'';if(f)used[f]++;});}
+const castTxt=o=>!o?'':[o.must?`이번 쪽에 꼭 일어날 일: ${o.must}`:'',o.cast&&o.cast.length?`이번 쪽 등장인물: ${o.cast.join(', ')}${o.new&&o.new.length?` / 이번 쪽에 처음 나오는 인물(누구인지 짧게 소개하며 등장시켜): ${o.new.join(', ')}`:''}`:'',o.focus?`이번 쪽 중심 인물: ${o.focus} (이 인물이 하는 일이 문장의 중심이 되게, 잘하는 일·좋아하는 일을 살려)`:''].filter(Boolean).join('\n');
+const pagesTxt=b=>b.pages.map(p=>`${p.no}쪽: ${p.text}`).join('\n')||'(아직 없음)';
+
+/* ===== 화면 틀 ===== */
+let undoFn=null;
+function top(o={}){const t=$('#top');t.replaceChildren();
+ t.append(h('button',{class:'ghost','aria-label':'처음 화면',onclick:()=>{stopSpeech();clearRun();home();}},'처음'));
+ t.append(h('div',{class:'who'},o.title||'북적북적 이야기 만들기',o.stu?h('span',{class:'chip'},o.stu.name+' 차례'):null));
+ t.append(h('button',{id:'camb',class:GZ.on?'on':'','aria-label':GZ.on?'카메라 켜짐':'카메라 켜기',onclick:()=>camButton()},GZ.on?'📷 켜짐':'📷 켜기'));
+ undoFn=o.undo||null;
+ if(o.undo)t.append(h('button',{id:'undo',onclick:()=>{stopSpeech();clearRun();o.undo();}},'↩ 되돌리기'));
+ if(o.menu){const b=h('button',{id:'tmenu','aria-label':'교사 메뉴(길게 누르기)'},'교사');let tm=null;
+  const go=()=>{tm=setTimeout(()=>{tm=null;teacherMenu();},800);};const no=()=>{if(tm){clearTimeout(tm);tm=null;toast('교사 메뉴는 길게 눌러요');}};
+  b.addEventListener('pointerdown',go);b.addEventListener('pointerup',no);b.addEventListener('pointerleave',()=>{if(tm){clearTimeout(tm);tm=null;}});
+  b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();teacherMenu();}});t.append(b);}}
+function show(name,...kids){S.screen=name;const m=$('#app');m.replaceChildren(...kids.flat(9).filter(x=>x!=null&&x!==false));window.scrollTo(0,0);}
+function thinking(t){show('think',h('div',{class:'think'},h('div',{},t),h('div',{class:'dots'},h('i'),h('i'),h('i'))));}
+function dialog(title,body,btns){const o=h('div',{class:'over'});const close=()=>o.remove();
+ o.append(h('div',{class:'dlg',role:'dialog','aria-modal':'true'},h('h3',{},title),body,h('div',{class:'row'},btns.map(([t,f,c])=>h('button',{class:c||'',onclick:()=>{close();f&&f();}},t)))));
+ document.body.append(o);o.querySelector('button')?.focus();return close;}
+
+/* ===== 처음 화면 ===== */
+function bookArt(){const svg=`<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="펼친 책과 고르는 카드">
+<rect width="400" height="300" fill="#90CAF9"/><circle cx="330" cy="60" r="34" fill="#FFC93C"/><circle cx="60" cy="250" r="90" fill="#2196F3"/>
+<path d="M60 90 Q130 70 200 95 Q270 70 340 90 L340 240 Q270 222 200 246 Q130 222 60 240Z" fill="#fff"/><path d="M200 95 L200 246" stroke="#BBDEFB" stroke-width="4"/>
+<g fill="#0D47A1"><rect x="88" y="118" width="84" height="12" rx="6"/><rect x="88" y="142" width="64" height="12" rx="6"/></g>
+<g fill="#2196F3"><rect x="88" y="166" width="78" height="12" rx="6"/><rect x="88" y="190" width="50" height="12" rx="6"/></g>
+<g><rect x="222" y="118" width="48" height="58" rx="10" fill="#FFC93C"/><rect x="280" y="118" width="48" height="58" rx="10" fill="#E3F2FD" stroke="#2196F3" stroke-width="3"/>
+<circle cx="246" cy="140" r="11" fill="#0D47A1"/><path d="M296 150 l8 -16 l8 16z" fill="#0D47A1"/><rect x="222" y="188" width="106" height="12" rx="6" fill="#BBDEFB"/></g></svg>`;
+ const d=h('div',{class:'bookart'});d.innerHTML=svg;return d;}
+function home(){stopSpeech();clearRun();S.book=null;top({});
+ const going=S.books.filter(b=>!b.done),done=S.books.filter(b=>b.done);
+ show('home',h('section',{class:'hero'},
+  h('div',{class:'stack'},h('h1',{},'우리가 고르는 이야기'),
+   h('p',{style:'font-size:20px;margin:0'},'친구가 만든 장면을 이어받아, 내가 고른 문장으로 다음 쪽을 만들어요. 그림은 나중에 그림 단계에서 그려요.'),
+   h('div',{class:'row'},h('button',{class:'pri big',onclick:startBook},'새 이야기 시작'),h('button',{class:'big',onclick:teacherSettings},'교사 설정')),
+   h('div',{class:'row'},h('button',{class:'ghost',onclick:records},'교사 기록 보기'),h('span',{class:'note'},!window.claude?'이 주소에서는 이야기 요정(AI)을 쓸 수 없어요: 준비한 문장으로 진행':S.settings.ai?'이야기 요정(AI) 켜짐':'이야기 요정(AI) 꺼짐: 준비한 문장으로 진행'))),
+  bookArt()),
+  going.length?h('section',{class:'stack',style:'margin-top:24px'},h('h3',{},'이어서 만들기'),h('div',{class:'booklist'},going.map(b=>h('button',{onclick:()=>resume(b)},h('span',{},b.topic.text+' · '+((b.setting&&b.setting.name)||'설정 중')),h('span',{class:'note'},`${b.pages.length}/${b.total}쪽`))))):null,
+  done.length?h('section',{class:'stack',style:'margin-top:24px'},h('h3',{},'완성한 이야기'),h('div',{class:'booklist'},done.map(b=>h('button',{onclick:()=>{S.book=b;bookView();}},h('span',{},b.title||b.topic.text),h('span',{class:'note'},b.doneDate||''))))):null,
+  h('p',{class:'note',style:'margin-top:24px'},S.dbOk?'이야기와 기록은 선생님 계정에만 저장돼요(다른 사람은 못 봐요).':'저장: 이 기기 브라우저에 저장 중이에요.'));}
+
+/* ===== 교사 설정 ===== */
+function teacherSettings(){stopSpeech();top({title:'교사 설정'});const st=S.settings;
+ const ch=()=>{saveSettings();};
+ const sel=(v,opts,f)=>{const s=h('select',{onchange:e=>{f(e.target.value);ch();}},opts.map(([k,t])=>h('option',{value:k,selected:String(k)===String(v)},t)));return s;};
+ const list=h('div',{class:'stack'});
+ const draw=()=>{list.replaceChildren(...st.students.map((s,i)=>h('div',{class:'stu'},
+  h('div',{class:'nm'},h('strong',{},`${i+1}번`),h('input',{value:s.name,'aria-label':`${i+1}번 학생 이름`,placeholder:'가명(예: 학생A)',oninput:e=>{s.name=clip(e.target.value,12)||'학생';ch();}}),
+   h('button',{class:'ghost','aria-label':'위로',disabled:i===0,onclick:()=>{st.students.splice(i-1,0,st.students.splice(i,1)[0]);ch();draw();}},'▲'),
+   h('button',{class:'ghost','aria-label':'빼기',disabled:st.students.length<=1,onclick:()=>{st.students.splice(i,1);ch();draw();}},'빼기')),
+  h('label',{},'수준',sel(s.level,[['a','가 (문장)'],['b','나 (그림+음성)'],['c','다 (큰 그림+음성)']],v=>{Object.assign(s,lvPreset(v));draw();})),
+  h('label',{},'제시 방법',sel(s.present,Object.entries(PRESENT),v=>{s.present=v;})),
+  h('label',{},'고르는 방법',sel(s.input,Object.entries(INPUT),v=>{s.input=v;draw();})),
+  h('label',{},'선택지 수',sel(s.choices,[[2,'2개'],[3,'3개'],[4,'4개']],v=>{s.choices=+v;})),
+  h('label',{},'읽어 주기',sel(s.voice?1:0,[[1,'켜기'],[0,'끄기']],v=>{s.voice=v==='1';})),
+  h('label',{},'말 빠르기',sel(s.rate,[[.8,'느리게'],[1,'보통'],[1.2,'조금 빠르게']],v=>{s.rate=+v;})),
+  s.input==='dwell'?h('label',{},'바라보는 시간',sel(s.dwell,[2,3,4,5,6,8,10].map(n=>[n,n+'초'+(n===5?' (기본)':'')]),v=>{s.dwell=+v;})):null,
+  s.input==='cam'?h('label',{},'바라보는 시간',sel(s.camDwell||3,[2,3,4,5,6,8].map(n=>[n,n+'초'+(n===3?' (기본)':'')]),v=>{s.camDwell=+v;})):null,
+  s.input==='scan'?h('label',{},'불빛 옮기는 간격',sel(s.scan,[1.5,2,2.5,3,4,5].map(n=>[n,n+'초']),v=>{s.scan=+v;})):null)));};
+ draw();
+ show('teacher',h('div',{class:'stack'},h('h2',{},'교사 설정'),
+  h('p',{class:'note'},'학생 이름은 가명으로 적어 주세요. 바뀐 내용은 바로 저장돼요. 차례는 1번부터 돌아가며, 마지막 학생 다음에는 다시 1번이에요.'),
+  h('div',{class:'panel row'},h('label',{},'전체 쪽수 ',sel(st.total,[4,6,8,10,12,14,16].map(n=>[n,n+'쪽']),v=>{st.total=+v;})),
+   h('label',{},' 이야기 요정(AI) ',sel(st.ai?1:0,[[1,'켜기'],[0,'끄기 (준비한 문장만)']],v=>{st.ai=v==='1';}))),
+  list,h('div',{class:'row'},h('button',{onclick:()=>{if(st.students.length>=10)return;st.students.push({id:uid(),name:'학생'+'ABCDEFGHIJ'[st.students.length],...lvPreset('b'),dwell:5,scan:2.5,rate:1});ch();draw();}},'+ 학생 더하기'),
+   h('button',{class:'ghost',onclick:()=>practice()},'고르기 연습해 보기'),h('button',{class:'pri',onclick:home},'다 했어요')),
+  h('div',{class:'panel stack'},h('h3',{},'카메라로 바라보기'),
+   h('p',{class:'note',style:'margin:0'},'앞 카메라로 학생의 고개·눈 방향을 읽어, 왼쪽·오른쪽 큰 카드 중 바라본 카드를 골라요. 이 방법을 쓰는 학생은 선택지가 2개로 나와요. 영상은 이 기기 안에서만 쓰고 저장하거나 보내지 않아요. 태블릿은 거치대에 가로로 세우고 얼굴에서 40~50cm 떨어뜨려 주세요.'),
+   h('div',{class:'row'},h('button',{class:GZ.on?'':'pri',onclick:()=>camButton()},GZ.on?'카메라 켜짐: 맞추기·끄기':'카메라 켜기'),h('span',{class:'note'},CAN_CAM()?'':'Claude 화면에서는 카메라를 쓸 수 없어요. 태블릿 크롬에서 '+CAM_URL+' 로 열어 주세요.'))),
+  h('div',{class:'panel note'},'바라보기: 태블릿의 시선 추적 기능(또는 아이트래커)이 화면 포인터를 움직이도록 설정되어 있어야 해요. 손가락을 카드에 대고 있어도 골라져요. 스위치: 스위치가 스페이스 키나 엔터 키로 연결되어 있어야 해요. 화면을 눌러도 골라져요. [확인 필요: 학교 태블릿에서 실제 동작]',
+   h('br'),'그림 상징: 지금은 임시로 그림 문자(이모지)를 써요. 실제 상징 자료는 정해지면 바꿀 수 있어요. [확인 필요]')));}
+function practice(){const st=S.settings.students;
+ dialog('누구로 연습할까요?',h('div',{class:'row'},st.map(s=>h('button',{onclick:()=>{document.querySelector('.over')?.remove();runPractice(s);}},s.name))),[['닫기']]);}
+function runPractice(s){top({title:'연습(기록 안 남아요)',stu:s,undo:teacherSettings});
+ const opts=[{label:'사과',sentence:'사과를 먹어요.',say:'사과',emoji:'🍎'},{label:'공',sentence:'공을 굴려요.',say:'공',emoji:'⚽'},{label:'책',sentence:'책을 읽어요.',say:'책',emoji:'📚'},{label:'노래',sentence:'노래를 불러요.',say:'노래',emoji:'🎵'}].slice(0,s.choices);
+ chooser({q:'연습: 무엇을 할까요?',opts,stu:s,onPick:(o)=>{pickedFx(s,o,()=>teacherSettings());}});}
+
+/* ===== 새 책: 주제 ===== */
+function newBook(){return {id:uid(),created:Date.now(),updated:Date.now(),total:S.settings.total,topic:null,setting:{},outline:[],pages:[],cur:null,done:false,order:S.settings.students.map(s=>s.id)};}
+function startBook(){S.book=newBook();topicScreen();}
+function resume(b){S.book=b;if(!b.topic)return topicScreen();if(!b.setting.confirmed)return settingFlow(0);if(b.pages.length>=b.total)return finishBook();turnScreen();}
+function stepsBar(i){return h('div',{class:'steps'},['주제','등장인물','장소','확인'].map((t,k)=>h('span',{class:k===i?'on':''},t)));}
+function topicScreen(){const b=S.book;top({title:'새 이야기',undo:home});const t=b.topic||{};
+ const F=[['tText','이야기 주제 (꼭 적어요)','예) 친구 생일에 깜짝 선물을 준비해요',t.text,1,60],
+  ['tGoal','이 이야기로 무엇을 배우거나 느꼈으면 하나요?','예) 친구에게 고마운 마음을 말로 표현해요',t.goal,2,120],
+  ['tMust','꼭 넣고 싶은 내용이나 장면 (한 줄에 하나씩, 순서대로)','예)\n선물 고르기\n편지 쓰기\n친구에게 선물 주기',t.must,4,300],
+  ['tPlace','나왔으면 하는 장소·인물·물건','예) 교실, 문구점, 선생님, 풍선',t.extra,2,120],
+  ['tAvoid','빼고 싶은 내용','예) 넘어지거나 다치는 장면, 큰 소리',t.avoid,2,120]];
+ let mode=t.mode||'tale';
+ const modeBox=h('div',{class:'panel stack',style:'gap:8px'},h('strong',{},'이야기 느낌'),
+  ...[['tale','상상 동화','주제와 이어지는 신기한 일(말하는 물건, 마법 같은 일)이 생기고 기승전결로 흘러가요'],['life','생활 이야기','실제로 있을 법한 일로만 기승전결을 만들어요(안전·생활 수칙 주제에 좋아요)']].map(([v,l,d])=>
+   h('label',{class:'row',style:'font-weight:700'},h('input',{type:'radio',name:'tMode',checked:mode===v,style:'width:24px;height:24px;min-height:0',onchange:()=>{mode=v;}}),l,h('span',{class:'note',style:'font-weight:400;color:#555'},d))));
+ const field=([id,lb,ph,v,rows,max])=>h('label',{class:'stack',style:'gap:6px;font-weight:700'},lb,
+   rows>1?h('textarea',{id,rows,maxlength:max,placeholder:ph,style:'width:100%'},v||''):h('input',{id,maxlength:max,placeholder:ph,value:v||'',style:'width:100%;font-size:20px'}));
+ const go=()=>{const g=id=>$('#'+id).value.trim();const text=g('tText');if(!text){toast('이야기 주제를 적어 주세요');$('#tText').focus();return;}
+  b.topic={big:'free',bigT:'자유주제',text:clip(text,60),goal:clip(g('tGoal'),120),must:clip(g('tMust'),300),extra:clip(g('tPlace'),120),avoid:clip(g('tAvoid'),120),pack:'',mode};
+  const o=b.setting||{};b.setting=o.cast?{cast:o.cast,chat:o.chat,hero:o.hero}:{};saveBook(b);settingFlow(0);};
+ show('topic',stepsBar(0),h('div',{class:'ask'},h('h2',{},'어떤 이야기를 만들까요?')),
+  h('p',{class:'note'},'선생님이 학생들과 이야기 나눈 주제를 자세히 적어 주세요. 자세히 적을수록 이야기 요정이 주제에 맞는 선택지를 만들어요. 주제만 적어도 시작할 수 있어요.'),
+  h('div',{class:'panel stack'},F.map(field)),modeBox,
+  S.settings.ai?null:h('p',{class:'note'},'지금 이야기 요정(AI)이 꺼져 있어요. 꺼져 있으면 주제와 상관없는 일반 문장이 나와요. 교사 설정에서 켜 주세요.'),
+  h('div',{class:'extras'},h('button',{class:'pri big',onclick:go},'이 주제로 시작해요')));
+ setTimeout(()=>$('#tText')?.focus(),50);}
+const mustList=b=>String(b.topic.must||'').split('\n').map(x=>x.replace(/^[-·•\d.)\s]+/,'').trim()).filter(Boolean);
+
+/* ===== 이야기 설정 ===== */
+/* ===== 등장인물 정하기(대화) ===== */
+const CAST_RULES=`이름 규칙:
+- 부르기 쉬운 2~3글자, 그림책 캐릭터다운 이름. 좋아하는 일·잘하는 일·성격의 좋은 점에서 따와.
+- 장애 특성, 진단명, 약점, 놀림이 될 수 있는 행동(예: 자주 조는 것, 잘 삐지는 것, 같은 소리나 몸짓을 되풀이하는 것)은 이름에 드러내지 마. 그런 특징은 소개에서 귀엽고 긍정적으로 바꿔 쓰거나 빼.
+- 실제 학생 이름처럼 보이는 흔한 사람 이름은 피해. 서로 헷갈리지 않게 이름 첫 글자를 되도록 다르게.
+- intro: 그림책 속 캐릭터 소개 1~2문장, 50자 이내, 존댓말. 아이가 자기 캐릭터를 자랑스럽게 소개할 수 있게 좋아하는 일·잘하는 일 중심으로.
+- alts: 다른 이름 후보 2~3개(같은 규칙).
+- locked가 true인 캐릭터(선생님이 정한 이름)는 이름을 바꾸지 마.`;
+async function castAI(b,msg){const st=b.setting;
+ const r=await ai(`너는 특수학교 선생님과 함께 그림동화책 등장인물의 이름과 소개를 정하는 도우미야. 선생님과 대화하며 정해.
+책 주제: ${b.topic.text}${b.topic.goal?' / 배울 것: '+b.topic.goal:''}
+${CAST_RULES}
+대화 규칙:
+- 선생님이 특징을 적으면(가안 이름이 있어도) 캐릭터마다 이름과 소개를 제안해. 가안 이름이 규칙에 맞고 좋으면 살려도 돼.
+- "다른 이름", "또 추천" 같은 말이면 그 캐릭터의 alts를 새로 만들고, 마음에 안 든다는 이름은 바꿔.
+- "~로 할래", "확정" 같은 말이면 그 이름으로 정하고 locked를 true로.
+- 새 캐릭터를 말하면 더하고, 빼 달라면 빼.
+- draft: 선생님이 말한 특징을 10자 안팎으로 줄인 메모(선생님만 봄).
+- reply: 선생님에게 하는 짧고 친근한 대답(3문장 이내). 왜 그 이름인지 한 줄로.
+지금까지 대화:
+${(st.chat||[]).slice(-12).map(m=>(m.who==='t'?'선생님: ':'도우미: ')+m.text).join('\n')||'(처음)'}
+지금 등장인물: ${JSON.stringify((st.cast||[]).map(c=>({draft:c.draft,name:c.name,intro:c.intro,alts:c.alts,locked:!!c.locked})))}
+선생님의 새 말: "${msg}"
+JSON으로만: {"reply":"","cast":[{"draft":"","name":"","intro":"","alts":[],"locked":false}]}`,45000,'default');
+ if(!r||!Array.isArray(r.cast))throw new Error('bad');
+ return {reply:clip(r.reply,300),cast:r.cast.filter(c=>c&&c.name).slice(0,10).map(c=>({draft:clip(c.draft,30),name:clip(c.name,8),intro:clip(c.intro,80),alts:(c.alts||[]).map(x=>clip(x,8)).filter(Boolean).slice(0,4),locked:!!c.locked}))};}
+function castScreen(){const b=S.book,st=b.setting;st.cast=st.cast||[];st.chat=st.chat||[];
+ top({title:'등장인물 정하기',undo:topicScreen});
+ const log=h('div',{class:'chat',role:'log','aria-live':'polite'});
+ const drawLog=()=>{log.replaceChildren(...(st.chat.length?st.chat:[{who:'a',text:'학생들 특징을 알려 주세요. 가안 이름이 있으면 함께 적어 주세요. 좋아하는 일과 잘하는 일을 살린 이름을 추천할게요.'}]).map(m=>h('div',{class:'bub '+(m.who==='t'?'me':'ai')},m.text)));log.scrollTop=log.scrollHeight;};
+ const ta=h('textarea',{rows:4,style:'width:100%',placeholder:'예)\n장난이: 똑똑하고 친구를 잘 도와주지만 장난치는 걸 좋아함\n궁금이: 두리번거리며 궁금한 물건을 살펴봄\n\n고를 때: "2번은 다른 이름 추천해 줘", "두리로 할래"'});
+ const list=h('div',{class:'stack'});
+ const drawCast=()=>{const heroOk=st.hero==='__all'||st.cast.some(c=>c.name===st.hero);if(!heroOk)st.hero=st.cast[0]?st.cast[0].name:'';
+  list.replaceChildren(...[
+   st.cast.length?null:h('p',{class:'note'},'아직 정한 등장인물이 없어요.'),
+   ...st.cast.map((c,i)=>h('div',{class:'page',style:'gap:8px'},
+    h('div',{class:'row'},h('input',{value:c.name,'aria-label':'이름',maxlength:8,style:'font-family:var(--fd);font-size:28px;width:9em;color:#0D47A1',onchange:e=>{const v=clip(e.target.value.trim(),8);if(!v)return;if(st.hero===c.name)st.hero=v;c.name=v;c.locked=true;saveBook(b);drawCast();}}),
+     c.locked?h('span',{class:'tag'},'정함'):null,c.draft?h('span',{class:'note',style:'color:#555'},'메모: '+c.draft):null,
+     h('label',{class:'row',style:'margin-left:auto;font-weight:700'},h('input',{type:'radio',name:'hero',checked:st.hero===c.name,style:'width:24px;height:24px;min-height:0',onchange:()=>{st.hero=c.name;saveBook(b);}}),'주인공')),
+    h('textarea',{rows:2,'aria-label':'소개',maxlength:80,style:'width:100%',onchange:e=>{c.intro=clip(e.target.value.trim(),80);saveBook(b);}},c.intro||''),
+    h('input',{value:c.trait||'','aria-label':'그림 특징',maxlength:60,placeholder:'그릴 특징(선택): 휠체어, 안경, 헤드폰…',title:'우리 반 학생처럼 그릴 특징. 이름·진단명은 적지 않아요',style:'width:100%',onchange:e=>{c.trait=clip(e.target.value.trim(),60);if(c.look&&c.trait&&!c.look.includes(c.trait))c.look='';saveBook(b);}}),
+    h('div',{class:'row'},c.alts&&c.alts.length?h('span',{class:'note',style:'color:#555'},'다른 이름:'):null,
+     ...(c.alts||[]).map(a=>h('button',{class:'ghost',style:'min-height:40px;padding:4px 14px',onclick:()=>{const old=c.name;c.name=a;c.alts=c.alts.filter(x=>x!==a).concat(old);if(st.hero===old)st.hero=a;saveBook(b);drawCast();}},a)),
+     h('button',{class:'ghost',style:'min-height:40px;padding:4px 14px',onclick:()=>{c.locked=!c.locked;saveBook(b);drawCast();}},c.locked?'정함 풀기':'이 이름으로 정하기'),
+     h('button',{class:'ghost',style:'min-height:40px;padding:4px 14px;margin-left:auto',onclick:()=>{st.cast.splice(i,1);saveBook(b);drawCast();}},'빼기')))),
+   st.cast.length>1?h('label',{class:'row',style:'font-weight:700'},h('input',{type:'radio',name:'hero',checked:st.hero==='__all',style:'width:24px;height:24px;min-height:0',onchange:()=>{st.hero='__all';saveBook(b);}}),'모두가 주인공(함께 나오는 이야기)'):null].filter(Boolean));};
+ const send=async()=>{const v=clip(ta.value.trim(),600);if(!v)return toast('특징이나 바라는 점을 적어 주세요');
+  st.chat.push({who:'t',text:v});ta.value='';drawLog();sendBtn.disabled=true;sendBtn.textContent='생각하는 중...';
+  try{const r=await castAI(b,v);if(S.book!==b)return;const heroWas=st.hero;const old=st.cast||[];st.cast=r.cast.map((c,i)=>{const o=old.find(x=>x.name===c.name)||(old[i]&&old[i].draft&&old[i].draft===c.draft?old[i]:null);return o?{...c,trait:o.trait||'',look:o.look||''}:c;});st.chat.push({who:'a',text:r.reply||'이름을 정리했어요.'});if(heroWas&&r.cast.some(c=>c.name===heroWas))st.hero=heroWas;}
+  catch(e){st.chat.push({who:'a',text:'지금은 이야기 요정이 대답하기 어려워요. 아래 칸에 이름과 소개를 직접 적어 주세요.'});}
+  saveBook(b);sendBtn.disabled=false;sendBtn.textContent='보내기';drawLog();drawCast();};
+ const sendBtn=h('button',{class:'pri',onclick:send},'보내기');
+ const nm=h('input',{placeholder:'이름',maxlength:8,style:'width:8em'}),it=h('input',{placeholder:'소개 (예: 친구들 물건을 제자리에 놓아 줘요)',maxlength:80,style:'flex:1'});
+ drawLog();drawCast();
+ show('cast',stepsBar(1),h('div',{class:'ask'},h('h2',{},'등장인물을 정해요')),
+  h('p',{class:'note'},'학생 특징을 말하면 이야기 요정이 이름과 소개를 추천해요. 마음에 안 들면 다시 부탁하고, 다른 이름을 눌러 바꾸고, 직접 고칠 수도 있어요. 이름에는 장애 특성이 드러나지 않게 해요.'),
+  h('div',{class:'castwrap'},
+   S.settings.ai?h('div',{class:'panel stack'},log,ta,h('div',{class:'row'},sendBtn)):h('p',{class:'note'},'이야기 요정(AI)이 꺼져 있어요. 오른쪽에서 직접 적어 주세요.'),
+   h('div',{class:'stack'},h('h3',{},'우리 이야기 등장인물'),list,
+    h('div',{class:'panel row'},nm,it,h('button',{onclick:()=>{const n=clip(nm.value.trim(),8);if(!n)return toast('이름을 적어 주세요');st.cast.push({draft:'',name:n,intro:clip(it.value.trim(),80),alts:[],locked:true});nm.value='';it.value='';saveBook(b);drawCast();}},'+ 직접 더하기')))),
+  h('div',{class:'extras'},h('button',{class:'pri big',onclick:()=>{if(!st.cast.length)return toast('등장인물을 한 명 이상 정해 주세요');applyCast(b);saveBook(b);placeStep();}},'이 친구들로 정해요')));}
+function applyCast(b){const st=b.setting;const all=st.hero==='__all';const hero=all?null:(st.cast.find(c=>c.name===st.hero)||st.cast[0]);
+ st.name=all?(st.cast.length>3?'우리 반 친구들':st.cast.map(c=>c.name).join(', ')):hero.name;st.kind=all?'함께 나오는 친구들':'';
+ st.friends=st.cast.filter(c=>all||c!==hero).map(c=>c.name);}
+async function placeStep(){const b=S.book,st=b.setting;top({title:'이야기 설정',undo:castScreen});
+ let opts=(PLACES.def).map(([l,e])=>({label:l,say:l,emoji:e}));
+ if(S.settings.ai){thinking('이야기 요정이 장소 후보를 준비하고 있어요');
+  try{const r=await ai(`${head(b)}\n이야기가 시작될 장소 선택지 5개를 만들어. 주제에 어울리고 학생이 잘 아는 장소.\n- 각 선택지: label(2~6글자), emoji(이모지 1개)\nJSON으로만: {"options":[{"label":"","emoji":""}]}`,20000);
+   const a=(r&&r.options||[]).filter(o=>o&&o.label).map(o=>({label:clip(o.label,10),say:clip(o.label,20),emoji:clip(o.emoji,8)||'📍'}));if(a.length>=3)opts=a.slice(0,5);}catch(e){}
+  if(S.book!==b)return;top({title:'이야기 설정',undo:castScreen});}
+ const pick=v=>{st.place=v;saveBook(b);confirmSetting();};
+ show('setting',stepsBar(2),h('div',{class:'ask'},h('h2',{},'이야기는 어디에서 시작해요?'),h('button',{class:'spk','aria-label':'읽어 주기',onclick:()=>sayList(['이야기는 어디에서 시작해요?',...opts.map(o=>o.label)])},'🔊')),
+  h('div',{class:'grid2'},opts.map(o=>h('button',{class:'opt',onclick:()=>pick(o.label)},h('span',{class:'em'},o.emoji),o.label))),
+  h('div',{class:'panel row',style:'margin-top:18px'},h('input',{id:'slotFree',placeholder:'직접 적기',style:'flex:1'}),h('button',{class:'pri',onclick:()=>{const v=clip($('#slotFree').value.trim(),12);if(!v)return toast('적어 주세요');pick(v);}},'이걸로')),
+  S.settings.ai?h('div',{class:'extras'},h('button',{onclick:placeStep},'🔄 다른 거 보여 줘')):null);}
+async function confirmSetting(){const b=S.book,st=b.setting;const cast=st.cast||[];
+ if(cast.some(c=>!c.look)&&S.settings.ai){thinking('등장인물 모습을 그려 보고 있어요');
+  try{const r=await ai(`그림동화책 등장인물의 생김새를 정해. 책 내내 똑같이 그릴 수 있게 사람마다 한국어 한 줄(25자 이내): 머리 모양·옷 색·소품. 소개에 맞는 좋아하는 물건을 소품으로. 장애 특성이나 보조기기는 선생님이 적은 경우에만, 적은 그대로 넣어.
+등장인물: ${cast.map(c=>`${c.name}(${c.intro}${c.trait?'; 선생님이 적은 특징: '+c.trait:''})`).join(' / ')}
+서로 옷 색이 겹치지 않게.
+JSON으로만: {"looks":[{"name":"","look":""}]}`,25000);
+   for(const x of (r&&r.looks||[])){const c=cast.find(y=>y.name===x.name);if(c&&!c.look)c.look=clip(x.look,60);}}catch(e){}if(S.book!==b)return;saveBook(b);}
+ top({title:'우리가 정한 이야기',undo:placeStep});
+ const syncLooks=()=>{const all=st.hero==='__all';const hero=cast.find(c=>c.name===st.hero);st.look=all?'':(hero&&hero.look)||'';st.friendLooks=st.friends.map(n=>(cast.find(c=>c.name===n)||{}).look||'');};
+ syncLooks();
+ const line=`${st.hero==='__all'?'모두가 주인공이에요':`주인공은 ${st.name}${hasBat(st.name)?'이에요':'예요'}`}. 이야기는 ${st.place}에서 시작해요.`;
+ show('confirm',stepsBar(3),h('div',{class:'page'},h('div',{class:'no'},'우리가 정한 이야기'),h('div',{class:'txt'},`주제: ${b.topic.text}`),h('div',{class:'txt'},line),
+   ...cast.map(c=>h('div',{style:'border-top:2px solid #E3F2FD;padding-top:10px'},h('strong',{style:'font-size:20px'},c.name+(st.hero===c.name?' (주인공)':'')),h('div',{},c.intro||''),
+    h('label',{class:'note',style:'color:#555;display:block'},'생김새(그림 단계로 넘어가요. 고칠 수 있어요)',h('input',{value:c.look||'',placeholder:'예: 노란 모자, 파란 줄무늬 티셔츠',style:'width:100%',oninput:e=>{c.look=clip(e.target.value,60);syncLooks();saveBook(b);}})),
+    h('label',{class:'note',style:'color:#555;display:block'},'우리 반 학생처럼 그릴 특징(선택, 이름·진단명은 적지 않아요)',h('input',{value:c.trait||'',placeholder:'예: 휠체어를 타요, 동그란 안경, 헤드폰, 짧은 곱슬머리, 보행기',style:'width:100%',oninput:e=>{c.trait=clip(e.target.value,60);saveBook(b);}}))))),
+  h('div',{class:'extras'},h('button',{class:'spk',onclick:()=>sayList(['우리가 정한 이야기.',line,...cast.map(c=>`${c.name}. ${c.intro||''}`),'이대로 시작할까요?'])},'🔊 읽어 주기'),
+   h('button',{class:'big',onclick:castScreen},'고칠래요'),h('button',{class:'pri big',onclick:()=>{syncLooks();saveBook(b);beginStory();}},'이대로 시작해요')));}
+const settingFlow=()=>castScreen();
+const castLook=(b,name)=>{const c=((b.setting&&b.setting.cast)||[]).find(x=>x.name===name);return c?[c.look,c.trait].filter(Boolean).join(', '):'';};
+async function beginStory(){const b=S.book;b.setting.confirmed=true;b.total=b.total||S.settings.total;thinking('이야기 길을 그리고 있어요');
+ b.outline=fallbackOutline(b);const pk=PACKS[b.topic.pack];
+ try{const r=await ai(`${head(b)}
+참여 학생 수: ${S.settings.students.length}명, 차례대로 한 쪽씩
+${pk?'이 주제의 정해진 단계(이 순서를 꼭 따라): '+pk.stages.map(x=>x[0]).join(' → ')+'\n':''}${b.total}쪽 이야기의 뼈대를 만들어. 학생들이 쪽마다 문장을 골라도 이야기가 한 줄로 이어지도록 하는 길잡이야. 그림책 동화처럼 기승전결이 또렷해야 해.
+${isTale(b)?'- magic: 이 이야기의 신기한 일 한 줄(30자 이내). 주제와 꼭 이어지게. 예시를 그대로 쓰지 말고 이 주제에 맞게 새로 지어(예시 느낌만: 말하는 우산이 길을 알려 줘요 / 고맙다고 말하면 씨앗이 쑥쑥 자라요 / 밤마다 교실 인형이 일기를 써요). 무섭지 않게.\n':''}- plot: 처음부터 끝까지 한 줄 줄거리(60자 이내). 기승전결이 드러나게.
+- outline: 쪽마다 part(기/승/전/결), beat(이 쪽에서 일어날 일의 방향, 25자 이내), must(이 쪽에서 학생이 무엇을 고르든 꼭 일어나야 하는 일 한 가지, 20자 이내. 예: 사진을 상자에 넣음. 없으면 ""). 앞 쪽 beat 다음에 바로 일어나는 일이어야 해(시간 순서, 원인→결과).
+  · 결말에서 해결하거나 모으는 것은 앞 쪽의 must로 실제로 일어난 일이어야 해(예: '상자를 가득 채움'이면 앞에서 추억을 넣는 must가 여러 번 있어야 함).
+  · 기(약 1~2쪽): 주인공·장소 소개, ${isTale(b)?'신기한 일이 처음 일어나며 ':''}주제와 관련된 일이 시작됨. 바라는 것(목표)이 생김
+  · 승(가운데 앞부분): 목표를 향해 작은 일들이 차례로 일어나고, 친구들이 한 명씩 등장해 함께함
+  · 전(가운데 뒷부분, 3쪽쯤, 12쪽 책이면 8~10쪽): 작은 어려움이나 뜻밖의 일이 생기고, 바로 풀리지 않아 친구들이 한 명씩 잘하는 것으로 조금씩 풀어 감(무섭거나 다치지 않게, 위험한 행동 없이)
+  · 결(마지막 2쪽): 마지막 해결과 주제의 배움을 담아 따뜻하게 끝맺음
+  · 구체 내용(무엇을, 어떻게)은 정하지 마. 학생이 고를 거야.
+- 등장인물이 ${castNames(b).length}명이야: ${castNames(b).join(', ')}. 모든 인물이 꼭 한 번 이상 나와야 해. 한 쪽에 처음 나오는 인물은 1~2명까지, ${Math.ceil(b.total/2)}쪽 안에 모두 등장시키고, 등장한 인물은 그 뒤로도 함께 다녀. 전·결에는 모두 함께 있어.
+  · focus: 이 쪽의 중심 인물 1명. 모든 인물이 고루 한 번 이상 중심이 되게 돌아가며 정해(처음 나오는 쪽에서는 그 인물).
+  · cast: 이 쪽에 나오는 인물 이름들 / new: 이 쪽에서 처음 나오는 인물 이름들
+- choice_type: 이 쪽에서 학생이 고를 거리. what(무엇을 할까)/how(어떻게 할까)를 주로 쓰고, where/who는 이야기 흐름상 장소·인물이 바뀌어도 되는 쪽에서만. where인 쪽의 beat·must에는 장소 이름을 쓰지 마(학생이 고를 거야). who인 쪽에는 처음 나오는 인물을 정하지 마.
+- 안전·생활 주제면 safety_steps에 바른 순서를 적고 beat가 그 순서를 그대로 따르게 해.
+- 꼭 넣을 내용·장면이 있으면 그 순서대로 beat에 골고루 나눠 넣어.
+- spare: 쪽마다 예비 선택지 문장 3개(그 쪽 beat 안에서, 앞 쪽 beat에 이어지게, 35자 이내 존댓말 동화체, 주인공 이름 그대로). 이야기 요정이 잠깐 쉴 때 대신 보여 줄 거야.
+JSON으로만: {"magic":"","plot":"","outline":[{"page":1,"part":"기","beat":"","must":"","cast":[],"new":[],"focus":"","choice_type":"what","spare":["","",""]}],"safety_steps":[]}`,60000,'default');
+  const o=(r&&r.outline||[]);if(o.length>=b.total-1){b.outline=Array.from({length:b.total},(_,i)=>{const x=o[i]||b.outline[i];return {page:i+1,part:PARTS[x.part]?x.part:partFor(i+1,b.total),beat:clip(x.beat,40),must:clip(x.must||'',40),focus:clip(x.focus||'',12),cast:Array.isArray(x.cast)?x.cast.map(y=>clip(y,12)):[],new:Array.isArray(x.new)?x.new.map(y=>clip(y,12)):[],type:TYPES[x.choice_type]?x.choice_type:b.outline[i].type,spare:Array.isArray(x.spare)?x.spare.filter(Boolean).slice(0,4).map(y=>clip(y,70)):[]};});b.safety=(r.safety_steps||[]).map(x=>clip(x,40)).slice(0,10);b.plot=clip(r.plot,90);b.magic=isTale(b)?clip(r.magic,50):'';
+   if(b.total>=8&&b.outline.filter(x=>x.part==='전').length<2)b.outline.forEach((x,i)=>{x.part=partFor(i+1,b.total);});}}catch(e){}
+ if(S.book!==b)return;fixCast(b);saveBook(b);turnScreen();}
+function packStages(b){const p=PACKS[b.topic.pack];return p?p.stages:GEN;}
+const stageFor=(no,total,n)=>total<=1?0:Math.min(n-1,Math.round((no-1)*(n-1)/(total-1)));
+function fallbackOutline(b){const st=packStages(b);const ml=mustList(b);return Array.from({length:b.total},(_,i)=>({page:i+1,beat:ml.length?ml[Math.min(ml.length-1,Math.floor(i*ml.length/b.total))]:st[stageFor(i+1,b.total,st.length)][0],type:i%2?'how':'what',part:partFor(i+1,b.total),cast:[],new:[],spare:[]}));}
+
+/* ===== 차례와 쪽 만들기 ===== */
+const curStu=b=>{const L=S.settings.students;if(b.cur&&b.cur.stu){const f=L.find(s=>s.id===b.cur.stu);if(f)return f;}return L[(b.pages.length)%L.length];};
+function turnScreen(){stopSpeech();const b=S.book;const no=b.pages.length+1;if(no>b.total)return finishBook();
+ const s=curStu(b);const lp=b.pages[b.pages.length-1];top({title:`${no}쪽 / ${b.total}쪽`,stu:s,menu:true});
+ show('turn',h('div',{class:'hero',style:'min-height:50vh'},h('div',{class:'stack'},
+   h('h1',{},`이번 차례는 ${s.name}!`),h('p',{class:'note',style:'font-size:18px'},`${LEVELS[s.level].n} 수준 · ${PRESENT[s.present]} · ${INPUT[s.input]}`),
+   lp?h('div',{class:'prev'},h('span',{class:'tag'},`앞 친구가 만든 ${lp.no}쪽`),h('span',{},lp.text)):h('div',{class:'prev'},h('span',{class:'tag'},'이야기 시작'),h('span',{},`${b.setting.name}의 ${b.topic.text} 이야기`)),
+   h('div',{class:'row'},h('button',{class:'pri big',onclick:()=>{const c=b.cur&&b.cur.no===no?b.cur:null;b.cur={no,stu:s.id,opts:c&&c.stu===s.id?c.opts:null,shown:c&&c.stu===s.id?c.shown:[],log:{reshow:0,undo:0,assist:false}};saveBook(b);makeChoices();}},'시작해요'),
+    h('button',{class:'ghost',onclick:()=>pickOtherStudent()},'다른 친구 차례로'))),bookArt()));
+ if(s.voice)sayList([`이번 차례는 ${s.name}!`,lp?`앞 친구가 만든 이야기. ${lp.text}`:''].filter(Boolean),s.rate);}
+function pickOtherStudent(){const b=S.book;const L=S.settings.students;
+ dialog('누구 차례로 할까요?',h('div',{class:'row'},L.map(s=>h('button',{onclick:()=>{document.querySelector('.over')?.remove();b.cur={no:b.pages.length+1,stu:s.id,opts:null,shown:[],log:{reshow:0,undo:0,assist:false}};saveBook(b);turnScreen();}},s.name))),[['닫기']]);}
+
+async function makeChoices(again){const b=S.book,c=b.cur,s=curStu(b),no=c.no;
+ const n=s.choices;const out=b.outline[no-1]||{beat:'',type:'what'};const nx=b.outline[no]||null;const lp=b.pages[b.pages.length-1];
+ if(!c.opts||again){thinking('이야기 요정이 앞 이야기를 읽고 다음 장면을 생각하고 있어요');let list=null;
+  try{const r=await ai(`${head(b)}
+${b.plot?'이야기 줄기(이 줄기에서 벗어나지 마): '+b.plot+'\n':''}지금까지 만든 쪽:
+${pagesTxt(b)}
+${lp?`바로 앞 쪽(${lp.no}쪽): 「${lp.text}」`:'첫 쪽이야.'}
+이번 쪽: ${no}쪽 / 전체 ${b.total}쪽 / 짜임: ${PARTS[out.part]||PARTS[partFor(no,b.total)]} / 이번 쪽 흐름: ${out.beat} / 고를 거리: ${out.type}(${TYPES[out.type]||''})
+${castTxt(out)}
+${nx?`다음 쪽 흐름: ${nx.beat} (어느 선택지를 골라도 다음 쪽으로 자연스럽게 넘어갈 수 있어야 해)`:'마지막 쪽이야. 주제의 배움을 담아 따뜻하게 끝맺어.'}
+${no===1?'첫 쪽이니 주인공과 시작 장소를 소개하며 주제와 관련된 일이 시작되게.':''}
+${b.safety&&b.safety.length?'바른 순서(이 순서를 건너뛰거나 거꾸로 가지 마): '+b.safety.join(' → '):''}
+고르는 학생: 수준 ${LEVELS[s.level].n} / 제시 ${PRESENT[s.present]} / 입력 ${INPUT[s.input]}
+${c.shown.length?'이미 보여 준 문장(겹치지 않게): '+c.shown.join(' / '):''}
+
+선택지 후보 ${n+2}개를 만들어. 이야기가 한 줄로 이어지는 것이 가장 중요해.
+이어지기 규칙:
+- 모든 선택지는 바로 앞 쪽 바로 다음에 일어나는 일이야. 앞 쪽 문장 뒤에 "그래서/그때/그러자"를 넣어 읽었을 때 자연스러워야 해.
+- 모든 선택지는 '이번 쪽 흐름' 안에 있어. 선택지끼리는 방법·대상·말만 다르고, 어느 것을 골라도 이야기 줄기는 같아.
+- 앞 쪽의 장소·인물·물건을 이어서 써. 고를 거리가 where/who가 아니면 새 장소나 새 인물을 갑자기 넣지 마.
+- 주제와 관련된 낱말이나 행동이 문장에 드러나게 해. ${isTale(b)?'정해 둔 신기한 일은 써도 되지만, 그 밖의 새 마법이나 먼 곳 여행은 안 돼.':'주제와 상관없는 일(마법, 먼 곳 여행, 갑자기 생긴 엉뚱한 사건)은 안 돼.'}
+- 이번 쪽 등장인물이 문장에 나오게 해. 처음 나오는 인물이 있으면 모든 선택지 sentence에 그 이름을 꼭 넣어(그 인물이 등장하는 장면). 중심 인물이 있으면 그 인물이 하는 일을 중심으로. 인물이 잘하는 일·좋아하는 일을 살려.
+- 꼭 일어날 일이 있으면 모든 선택지가 그 일을 담거나 그 일을 '어떻게' 하는지를 고르게 해. 어느 것을 골라도 그 일이 일어나야 해.
+- 아이들이 따라 하면 위험한 행동은 선택지로 내지 마.
+- 동화처럼 생생하게: 소리·색·느낌을 담은 말을 하나쯤 넣어(예: 반짝반짝, 살랑살랑).
+- 앞 쪽 내용을 되풀이하지 말고 한 걸음 나아가.
+- 이야기 상태의 시간·장소·함께 있는 인물과 맞아야 해. 아직 등장하지 않은 인물이 이미 있던 것처럼 쓰지 마.
+- 선택지는 학생이 고를 '핵심 한 문장'이야. 고른 뒤에 앞뒤가 이어지도록 따로 다듬어 줄 거니, 이음말 없이 핵심 행동만 또렷하게.
+문장 규칙:
+- sentence: 한 문장 25자 안팎, 길어도 두 문장 35자 이내. 존댓말 동화체(~했어요). 주인공 이름은 설정 그대로.
+- label: 그림 카드에 붙일 2~6글자(행동이 드러나게).
+- say: 읽어 줄 말. ${s.level==='a'?'sentence 그대로':s.level==='b'?'10자 안팎':'5어절 이내의 아주 짧은 말'}.
+- emoji: 그림 상징 대신 쓸 이모지 1개(선택지마다 서로 다르게${s.level==='c'?', 색·모양이 크게 다른 것으로':''}).
+- symbol: 그림 상징 한 줄 설명.
+- fit: 스스로 점검한 점수. 3=앞 쪽·이번 흐름·주제에 꼭 맞음, 2=조금 어색함, 1=벗어남.
+JSON으로만:
+{"choices":[{"label":"","sentence":"","say":"","emoji":"","symbol":"","fit":3}]}`,45000,'default');
+   list=(r&&r.choices||[]).filter(x=>x&&x.sentence&&(+x.fit||3)>=2).sort((a,z)=>(+z.fit||3)-(+a.fit||3)).map(x=>({label:clip(x.label,10)||clip(x.sentence,6),sentence:clip(x.sentence,70),say:clip(x.say||x.sentence,70),emoji:clip(x.emoji,8)||guessEmoji(x.sentence),symbol:clip(x.symbol,60),ai:true}))
+    .filter(x=>!c.shown.includes(x.sentence)&&!b.pages.some(p=>p.text===x.sentence||p.base===x.sentence));
+   const nw=(out.new||[]);if(nw.length&&list.length){const has=x=>nw.every(m=>x.sentence.includes(m));const good=list.filter(has);list=good.length>=n?good:good.concat(list.filter(x=>!has(x)));}}catch(e){if(S.settings.ai)toast('이야기 요정이 쉬는 중이에요. 준비한 이야기로 보여 줄게요',3000);}
+  if(S.book!==b||b.cur!==c)return;
+  list=(list||[]);if(list.length<n)list=list.concat(fallbackChoices(b,no,c.shown.concat(list.map(x=>x.sentence))));
+  c.opts=shuffle(list.slice(0,n));c.shown=c.shown.concat(c.opts.map(o=>o.sentence)).slice(-30);c.t0=Date.now();saveBook(b);}
+ storyChoose();}
+const shuffle=a=>{const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;};
+/* 준비 문장: 이번 쪽 단계 → 다음 단계 순서로만(뒤로 가지 않음). 같은 단계가 다 쓰이면 다음 단계 */
+function fallbackChoices(b,no,avoid){const st=packStages(b);const used=new Set([...b.pages.map(p=>p.text),...b.pages.map(p=>p.base),...avoid]);const hero=b.setting.name||'주인공',place=b.setting.place||'교실';
+ const sp=((b.outline[no-1]||{}).spare||[]).filter(t=>!used.has(t));if(sp.length>=2)return sp.map(t=>({label:shortLabel(t),sentence:t,say:t,emoji:guessEmoji(t),symbol:'',ai:false}));
+ const si=Math.max(stageFor(no,b.total,st.length),b.lastStage||0);const pool=[];
+ for(const k of [si,si+1,si+2]){if(k<0||k>=st.length)continue;for(const t of st[k].slice(1)){const f=fillT(t,hero,place);if(!used.has(f))pool.push({t:f,k});}if(pool.length>=4)break;}
+ if(!pool.length){const g=GEN[Math.min(GEN.length-1,stageFor(no,b.total,GEN.length))];for(const t of g.slice(1)){const f=fillT(t,hero,place);if(!used.has(f))pool.push({t:f,k:si});}}
+ return pool.map(({t,k})=>({label:shortLabel(t),sentence:t,say:t,emoji:guessEmoji(t),symbol:'',ai:false,stage:k}));}
+function shortLabel(t){const w=t.replace(/[."!?“”]/g,'').split(' ').filter(Boolean);return clip(w.length>2?w.slice(-2).join(' '):w.join(' '),8);}
+
+function storyChoose(){const b=S.book,c=b.cur,s=curStu(b);const out=b.outline[c.no-1]||{};const lp=b.pages[b.pages.length-1];
+ const q=c.no===1?'이야기가 어떻게 시작될까요?':c.no===b.total?'이야기가 어떻게 끝날까요?':(c.opts.some(o=>o.ai)&&TYPES[out.type])||'다음에 무슨 일이 생길까요?';
+ top({title:`${c.no}쪽 / ${b.total}쪽`,stu:s,menu:true,undo:()=>{c.log.undo++;saveBook(b);toast(c.no===1?'첫 장면을 고르고 있어요. 천천히 골라요':'앞 쪽은 친구가 만들었어요. 여기서 새로 골라요',3000);storyChoose();}});
+ const prev=lp?h('div',{class:'prev'},h('span',{class:'tag'},`앞 친구가 만든 ${lp.no}쪽`),h('span',{},lp.text)):null;
+ chooser({q,opts:c.opts,stu:s,assist:c.assistNow,prev,
+  onPick:(o,how)=>{c.pick=o;c.log.free=!!o.free;c.log.sec=Math.round((Date.now()-(c.t0||Date.now()))/1000);if(c.assistNow){c.log.assist=true;c.assistNow=false;}saveBook(b);pickedFx(s,o,pageConfirm);},
+  extras:[['🔄 다른 거 보여 줘',()=>{c.log.reshow++;makeChoices(true);}],s.level==='a'||s.present==='text'?['✏️ 내가 말할래요',()=>freeInput(s)]:null].filter(Boolean)});}
+function freeInput(s){const b=S.book,c=b.cur;const ta=h('textarea',{rows:3,style:'width:100%;font-size:20px',placeholder:`${b.setting.name}${hasBat(b.setting.name)?'은':'는'} ...`});
+ dialog('내가 말할래요',h('div',{class:'stack'},h('p',{class:'note'},'학생이 말한 문장을 적어요(선생님이 대신 적어도 돼요). 짧고 쉬운 문장이 좋아요.'),ta),
+  [['이걸로 할래요',()=>{const v=clip(ta.value.trim(),70);if(!v)return toast('문장을 적어 주세요');const o={label:shortLabel(v),sentence:/[.!?]$/.test(v)?v:v+'.',say:v,emoji:guessEmoji(v),symbol:'',free:true};
+   c.pick=o;c.log.free=true;c.log.sec=Math.round((Date.now()-(c.t0||Date.now()))/1000);if(c.assistNow){c.log.assist=true;c.assistNow=false;}saveBook(b);pickedFx(s,o,pageConfirm);},'pri'],['닫기']]);setTimeout(()=>ta.focus(),50);}
+function pickedFx(s,o,next){clearRun();stopSpeech();const msg=`${josa(s.name,'가')} '${o.label}'${hasBat(o.label)?'을':'를'} 골랐어요!`;
+ show('picked',h('div',{class:'picked'},h('div',{class:'em'},o.emoji||'📖'),h('h2',{},msg),o.sentence?h('div',{style:'font-size:22px'},o.sentence):null));
+ let done=false;const go=()=>{if(done)return;done=true;next();};
+ if(s.voice)sayList([msg],s.rate).then(()=>setTimeout(go,500));setTimeout(go,s.voice?6000:1800);}
+
+/* ===== 고른 문장에 살 붙이기(학생이 고른 내용은 그대로) ===== */
+const stateTxt=b=>{const t=b.state;if(!t)return '';return `이야기 상태(꼭 맞춰): 지금 시간 ${t.time||'(처음)'} / 지금 장소 ${t.place||b.setting.place} / 지금 함께 있는 인물 ${(t.present||[]).join(', ')||b.setting.name} / 이미 등장한 인물 ${(t.met||[]).join(', ')||b.setting.name}`;};
+const POLISH_RULES=`다듬기 규칙:
+- 학생이 고른 내용(누가, 무엇을, 어떻게)은 꼭 그대로 담아. 다른 행동으로 바꾸거나 빼지 마.
+- 2~3문장, 모두 합쳐 70자 이내. 존댓말 동화체(~했어요), 쉬운 낱말.
+- 시간: 앞 쪽과 이어지는 이음말(그때, 잠시 뒤, 그래서, 그러자, 다음 날 아침 등)을 자연스럽게 넣어. 시간이 흐르면 분명히 알려 주고, 시간이 거꾸로 가지 않게.
+- 시점: 처음부터 끝까지 이야기꾼이 주인공을 따라가며 말해(3인칭). '나는', 반말, 갑자기 다른 인물 눈으로 보기 금지.
+- 인물: 처음 나오는 인물은 누구인지 짧게 소개해(예: "친구 콩콩이가 다가왔어요."). 이미 나온 인물을 다시 소개하지 말고, 함께 있던 인물이 말없이 사라지지 않게. 아직 안 나온 인물이 갑자기 함께 있는 것처럼 쓰지 마.
+- 장소: 장소가 바뀌면 이동하는 모습을 보여 줘(예: "둘은 운동장으로 나갔어요.").
+- 앞 쪽 내용을 되풀이하지 말고, 다음 친구가 고를 새 사건을 미리 덧붙이지 마.`;
+async function polish(b,pick,no,short){const lp=b.pages[b.pages.length-1];
+ const r=await ai(`${head(b)}${short?`\n(지난번 글이 너무 길었어: "${short}" ${short.length}자. 이번에는 꼭 70자 이내로 더 짧게.)`:''}
+지금까지 이야기:
+${pagesTxt(b)}
+${stateTxt(b)}
+이번 ${no}쪽 흐름: ${PARTS[(b.outline[no-1]||{}).part]||''} ${(b.outline[no-1]||{}).beat||''}${no===b.total?' (마지막 쪽: 따뜻하게 끝맺기)':''}
+${castTxt(b.outline[no-1])}
+이번 쪽 학생이 고른 문장: "${pick}"
+${(b.outline[no-1]||{}).must?`고른 문장에 '꼭 일어날 일'이 없으면, 고른 내용 앞이나 뒤에 그 일을 짧게 이어 넣어.\n`:''}${(b.outline[no-1]||{}).new&&(b.outline[no-1]).new.length?`처음 나오는 인물(${b.outline[no-1].new.join(', ')})이 고른 문장에 없으면 짧게 소개하며 등장시켜.\n`:''}이 문장에 살을 붙여 그림책 ${no}쪽 글로 다듬어. ${lp?`바로 앞 쪽 「${lp.text}」 뒤에 이어 읽었을 때 자연스러워야 해.`:'이야기의 첫 쪽이야. 주인공과 장소를 소개하며 시작해.'}
+${POLISH_RULES}
+- state: 이 쪽이 끝났을 때의 이야기 상태. time(언제), place(어디), present(지금 함께 있는 인물 이름들), met(지금까지 등장한 인물 이름들).
+JSON으로만: {"text":"","state":{"time":"","place":"","present":[],"met":[]}}`,30000,'default');
+ const text=clip(r&&r.text,140).trim();if(!text)throw new Error('empty');
+ if(text.length>80&&!short){try{return await polish(b,pick,no,text);}catch(e){}}
+ const st=r.state||{};return {text,state:{time:clip(st.time,20),place:clip(st.place,20),present:(st.present||[]).slice(0,6).map(x=>clip(x,12)),met:(st.met||[]).slice(0,10).map(x=>clip(x,12))}};}
+async function pageConfirm(redo){const b=S.book,c=b.cur,s=curStu(b);const lp=b.pages[b.pages.length-1];
+ if(S.settings.ai&&(!c.polished||redo)&&!c.plain){thinking('이야기 요정이 고른 문장을 앞 이야기와 이어 붙이고 있어요');
+  try{c.polished=await polish(b,c.pick.sentence,c.no);c.usePlain=false;}catch(e){if(!c.polished)toast('다듬기가 안 돼서 고른 문장 그대로 써요',2600);}
+  if(S.book!==b||b.cur!==c)return;saveBook(b);}
+ top({title:`${c.no}쪽 / ${b.total}쪽`,stu:s,menu:true,undo:()=>{c.log.undo++;c.pick=null;c.polished=null;c.usePlain=false;saveBook(b);storyChoose();}});
+ const txt=()=>c.polished&&!c.usePlain?c.polished.text:c.pick.sentence;
+ const tEl=h('span',{class:'txt',style:'flex:1'},txt());
+ const tg=c.polished?h('button',{class:'ghost',onclick:()=>{c.usePlain=!c.usePlain;tEl.textContent=txt();tg.textContent=c.usePlain?'다듬은 글 쓰기':'고른 문장만 쓰기';saveBook(b);}},c.usePlain?'다듬은 글 쓰기':'고른 문장만 쓰기'):null;
+ show('confirm',lp?h('div',{class:'prev'},h('span',{class:'tag'},`앞 친구가 만든 ${lp.no}쪽`),h('span',{},lp.text)):null,
+  h('div',{class:'page'},h('div',{class:'no'},`${c.no}쪽 · 만든 친구: ${s.name}`),
+   h('div',{class:'row'},h('span',{class:'tag',style:'background:#FFC93C;color:#0B2A5B'},`${josa(s.name,"가")} 고른 문장`),h('span',{style:'font-size:18px;font-weight:700'},c.pick.sentence)),
+   h('div',{class:'row'},h('span',{style:'font-size:60px'},c.pick.emoji||'📖'),tEl)),
+  h('div',{class:'extras'},h('button',{class:'spk',onclick:()=>sayList([lp?lp.text:'',txt()].filter(Boolean),s.rate)},'🔊 앞 쪽과 이어 읽기'),
+   S.settings.ai?h('button',{class:'ghost',onclick:()=>pageConfirm(true)},'🔄 다시 다듬기'):null,tg,
+   h('button',{class:'pri big',onclick:()=>completePage(txt())},c.no===b.total?'마지막 쪽 완성!':'이 쪽 완성! 다음 친구에게')));
+ if(s.voice)sayList([txt()],s.rate);}
+/* ===== 책 전체 흐름 점검(선생님이 쪽마다 비교해 고름) ===== */
+async function flowReview(){const b=S.book;thinking('이야기 요정이 책 전체 흐름을 읽고 있어요');let rev=null;
+ try{const r=await ai(`${head(b)}
+완성한 이야기(쪽마다 [학생이 고른 문장] 다음에 지금 글):
+${b.pages.map(p=>`${p.no}쪽 [고른 문장: ${p.base}] ${p.text}`).join('\n')}
+책 전체를 처음부터 끝까지 이어 읽고, 흐름이 어색한 쪽만 고쳐 줘.
+점검할 것: 시간 순서와 이음말, 시점(3인칭 이야기꾼, 주인공을 따라감), 인물 첫 등장 소개와 퇴장, 장소 이동, 같은 말 되풀이, 주제와 배움이 끝까지 이어지는지.
+${POLISH_RULES}
+- 고칠 필요가 없는 쪽은 넣지 마. 고친 쪽마다 why(무엇을 고쳤는지 15자 이내).
+JSON으로만: {"pages":[{"page":1,"text":"","why":""}]}`,60000,'default');
+  rev=(r&&r.pages||[]).filter(x=>x&&x.text&&b.pages[x.page-1]&&x.text.trim()!==b.pages[x.page-1].text).map(x=>({page:+x.page,text:clip(x.text,140).trim(),why:clip(x.why,30),on:true}));}catch(e){}
+ if(S.book!==b)return;
+ if(!rev){toast('이야기 요정이 쉬는 중이에요. 조금 뒤에 다시 해 주세요',3000);return bookView();}
+ if(!rev.length){toast('흐름이 자연스러워서 고칠 곳이 없어요',3000);b.reviewed=true;saveBook(b);return bookView();}
+ top({title:'책 전체 흐름 점검',undo:bookView});
+ const rows=rev.map(x=>{const p=b.pages[x.page-1];const cb=h('input',{type:'checkbox',checked:true,style:'width:28px;height:28px;min-height:0',onchange:e=>{x.on=e.target.checked;}});
+  return h('div',{class:'page'},h('div',{class:'no'},`${x.page}쪽 · ${p.student} · ${x.why||'흐름 다듬기'}`),
+   h('div',{style:'color:#666'},'지금: '+p.text),h('div',{class:'txt',style:'font-size:24px'},x.text),h('label',{class:'row',style:'font-weight:700'},cb,'이렇게 바꾸기'));});
+ show('review',h('div',{class:'stack'},h('h2',{},`고치면 좋을 곳 ${rev.length}군데`),h('p',{class:'note'},'학생이 고른 내용은 그대로 두고 이음말, 시간, 인물 등장만 다듬었어요. 바꿀 쪽만 체크해 주세요.'),rows,
+  h('div',{class:'extras'},h('button',{class:'pri big',onclick:()=>{for(const x of rev)if(x.on){const p=b.pages[x.page-1];p.text=x.text;p.scene.text=x.text;p.log.final_text=x.text;}b.reviewed=true;saveBook(b);toast('바꿨어요');bookView();}},'체크한 쪽 바꾸기'),h('button',{class:'ghost',onclick:bookView},'그대로 둘래요'))));}
+function completePage(text){const b=S.book,c=b.cur,s=curStu(b);
+ if(c.pick.stage!=null)b.lastStage=Math.max(b.lastStage||0,c.pick.stage===0?1:c.pick.stage);
+ const page={no:c.no,student:s.name,stuId:s.id,text,base:c.pick.sentence,emoji:c.pick.emoji,symbol:c.pick.symbol||'',type:(b.outline[c.no-1]||{}).type||'',
+  scene:baseScene(b,c.no,text),log:{page:c.no,student:s.name,level:LEVELS[s.level].n,present:PRESENT[s.present],input:c.log.assist?INPUT[s.input]+'→선생님 도움':INPUT[s.input],
+   options_shown:c.opts.length,picked:c.pick.sentence,picked_type:(b.outline[c.no-1]||{}).type||'',free_input:!!c.log.free,reshow_count:c.log.reshow,undo_count:c.log.undo,teacher_assist:!!c.log.assist,time_to_pick_sec:c.log.sec||0,final_text:text,date:today()}};
+ if(c.polished&&!c.usePlain&&text===c.polished.text)b.state=c.polished.state;
+ b.pages.push(page);b.cur=null;saveBook(b);aiScene(b,page);
+ if(b.pages.length>=b.total)finishBook();else{toast('완성! 다음 친구 차례예요');turnScreen();}}
+
+/* ===== 장면 정보(그림 단계로 넘김) ===== */
+function baseScene(b,no,text){const st=b.setting;const prev=b.pages[b.pages.length-1];
+ return {page:no,text,place:(prev&&prev.scene&&prev.scene.place)||st.place,place_same_as_prev:!!prev,characters:((b.outline[no-1]||{}).cast&&(b.outline[no-1]||{}).cast.length?b.outline[no-1].cast:[st.name,...(st.friends||[])]).map(n=>({name:n,role:n===st.name?'주인공':'친구',look:castLook(b,n)||(n===st.name?st.look||st.kind:'')})),
+  action_ko:'',action_en:'',face_en:'',friends_reaction_en:'',shot:['wide','medium','close'][no%3],key_objects:[],avoid:['글자','무서운 표정']};}
+async function aiScene(b,page){if(!S.settings.ai)return;const prev=b.pages.filter(p=>p.no<page.no).slice(-2);
+ try{const r=await ai(`${head(b)}
+앞 쪽: ${prev.map(p=>`${p.no}쪽 ${p.text} (장소 ${p.scene&&p.scene.place})`).join(' / ')||'(없음)'}
+이번 ${page.no}쪽 글: ${page.text}
+이 쪽을 그림 단계로 넘길 장면 정보를 만들어. 그림은 그리지 마.
+- place: 장소 이름(앞 쪽과 같은 장소면 같은 이름), place_same_as_prev: true/false
+- characters: 이 장면에 나오는 인물 [{name, role(주인공/친구/어른 등), look}] 등장인물 look은 설정의 생김새·특징 그대로(휠체어 등 선생님이 적은 특징 빼지 마)
+- action_ko: 핵심 행동(자세·손동작) 한국어 한 줄, action_en: 같은 내용 영어
+- friends_reaction_en: 친구들 반응·시선(영어, 없으면 "")
+- face_en: 이 장면 흐름에 맞는 주인공 표정(영어, 짧게)
+- shot: wide/medium/close 중 장면에 맞게(앞 쪽과 다르게)
+- key_objects: 꼭 들어갈 물건(한국어, 0~3개)
+JSON으로만: {"place":"","place_same_as_prev":false,"characters":[],"action_ko":"","action_en":"","friends_reaction_en":"","face_en":"","shot":"medium","key_objects":[]}`,30000);
+  if(r){const sc=page.scene;sc.place=clip(r.place,20)||sc.place;sc.place_same_as_prev=!!r.place_same_as_prev;
+   if(Array.isArray(r.characters)&&r.characters.length)sc.characters=r.characters.slice(0,8).map(x=>({name:clip(x.name,12),role:clip(x.role,10),look:castLook(b,clip(x.name,12))||clip(x.look,80)}));
+   sc.action_ko=clip(r.action_ko,100);sc.action_en=clip(r.action_en,200);sc.friends_reaction_en=clip(r.friends_reaction_en,160);sc.face_en=clip(r.face_en,80)||sc.face_en;
+   sc.shot=['wide','medium','close'].includes(r.shot)?r.shot:sc.shot;sc.key_objects=(r.key_objects||[]).slice(0,3).map(x=>clip(x,16));sc.ai=true;saveBook(b);}}catch(e){}}
+function sceneExport(b){const st=b.setting;return {format:'bukjeok-scenes/2',made:today(),book:{title:b.title||'',topic:b.topic.text,goal:b.topic.goal||'',total:b.total,magic:b.magic||'',plot:b.plot||'',
+  art_style:ART[b.art||'crayon'].en,character_sheet_prompt:charPrompt(b),
+  setting:{hero:{name:st.name,kind:st.kind,look:st.look||''},friends:(st.friends||[]).map((f,i)=>({name:f,look:castLook(b,f)||(st.friendLooks||[])[i]||''})),start_place:st.place}},pages:b.pages.map(p=>({...p.scene,part:(b.outline[p.no-1]||{}).part||'',image_prompt:pagePrompt(b,p)}))};}
+/* ===== 그림 프롬프트(힉스필드 등 그림 앱에 붙여 넣기) ===== */
+const ART={crayon:{n:'크레파스 거친 질감 동화',en:"Korean children's picture book illustration, hand-drawn with crayons and oil pastels on rough paper, heavy grainy crayon texture, scratchy uneven strokes, visible paper grain, warm saturated colors, simple chunky rounded shapes, cute round faces with tiny dot eyes and rosy cheeks, soft storybook fairy-tale mood, full-bleed colored background"},
+ water:{n:'수채·색연필',en:"Korean children's picture book illustration, soft watercolor washes with colored pencil lines, gentle warm light, cute round faces, white paper margins, cozy fairy-tale mood"},
+ line:{n:'깔끔한 선',en:"Korean children's picture book illustration, clean simple outlines, flat bright colors, cute round faces, clear shapes, friendly fairy-tale mood"}};
+const SHOT={wide:'wide shot showing the whole place',medium:'medium shot',close:'close-up'};
+function charPrompt(b){const cast=(b.setting.cast||[]);return `${ART[b.art||'crayon'].en}. Character reference sheet of ${cast.length} children standing in a row on a plain light background, full body, same style. ${cast.map((c,i)=>`Character ${i+1} (${c.name}): ${[c.look,c.trait].filter(Boolean).join(', ')||'Korean elementary school child'}`).join('. ')}. No text.`;}
+function pagePrompt(b,p){const sc=p.scene||{};const ch=(sc.characters||[]).map(c=>`${c.name}: ${c.look||'child'}`).join('; ');
+ return `${ART[b.art||'crayon'].en}. ${SHOT[sc.shot]||'medium shot'}. Place: ${sc.place||b.setting.place}. Characters (keep exactly the same look as the character sheet): ${ch}. ${(sc.characters||[]).length?`Show ONLY these ${(sc.characters||[]).length} story character${(sc.characters||[]).length>1?'s':''}; do not add other story characters.`:''} Action: ${sc.action_en||sc.action_ko||p.text}. ${sc.face_en?'Expression: '+sc.face_en+'. ':''}${sc.friends_reaction_en?'Friends: '+sc.friends_reaction_en+'. ':''}${(sc.key_objects||[]).length?'Key objects: '+sc.key_objects.join(', ')+'. ':''}${b.magic?'Story magic: '+b.magic+'. ':''}Story text of this page (do not write it in the picture): ${p.text} No text or letters in the picture.`;}
+
+/* ===== 고르기(수준·입력 방식별) ===== */
+let RUN={timers:[],raf:0,key:null};
+function clearRun(){RUN.timers.forEach(t=>{clearTimeout(t);clearInterval(t);});RUN.timers=[];cancelAnimationFrame(RUN.raf);if(RUN.key){document.removeEventListener('keydown',RUN.key);RUN.key=null;}if(RUN.gz){GZ.fns.delete(RUN.gz);RUN.gz=null;}RUN.camRetry=null;}
+
+/* ===== 카메라로 바라보기(고개·눈 방향) =====
+   앞 카메라 영상은 기기 안에서만 처리(MediaPipe 얼굴 점). 저장·전송하지 않음.
+   왼쪽·오른쪽을 차례로 바라보는 맞추기 뒤, 점수 -1(왼쪽)~+1(오른쪽)로 바라보는 쪽을 정함. */
+const CAM_URL='https://jjabooyaimma-creator.github.io/gaze-choice-test/bukjeok/';
+const CAN_CAM=()=>!window.claude&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&window.isSecureContext;
+const GZ={on:false,fl:null,video:null,stream:null,feat:null,face:false,model:null,who:null,show:true,lastT:-1,fns:new Set(),prev:0,loop:false};
+if(location.search.includes('gztest'))window.gzTest=f=>{GZ.test=f;}; /* 점검용 */
+function gzFeat(r){if(!r||!r.faceLandmarks||!r.faceLandmarks.length)return null;const L=r.faceLandmarks[0];
+ const cat=(r.faceBlendshapes&&r.faceBlendshapes[0]&&r.faceBlendshapes[0].categories)||[];const bs=n=>{const c=cat.find(x=>x.categoryName===n);return c?c.score:0;};
+ const eyeH=(bs('eyeLookOutLeft')+bs('eyeLookInRight'))-(bs('eyeLookInLeft')+bs('eyeLookOutRight'));
+ const ratio=(i,a,b)=>(L[i].x-L[a].x)/((L[b].x-L[a].x)||1e-6);const iris=L.length>473?(ratio(468,33,133)+ratio(473,362,263))/2:0;
+ const m=r.facialTransformationMatrixes&&r.facialTransformationMatrixes[0]?r.facialTransformationMatrixes[0].data:null;const yaw=m?Math.atan2(m[8],m[10]):0;
+ return {v:[eyeH,iris,yaw],blink:(bs('eyeBlinkLeft')+bs('eyeBlinkRight'))/2};}
+function gzTick(){if(!GZ.on){GZ.loop=false;return;}const now=performance.now(),dt=Math.min(100,now-GZ.prev);GZ.prev=now;const v=GZ.video;
+ if(GZ.fl&&v&&v.readyState>=2&&v.currentTime!==GZ.lastT){GZ.lastT=v.currentTime;try{const r=GZ.fl.detectForVideo(v,now);GZ.feat=GZ.test?GZ.test():gzFeat(r);}catch(e){GZ.feat=null;}GZ.face=!!GZ.feat;
+  document.querySelectorAll('.gzface').forEach(x=>{x.classList.toggle('ok',GZ.face);x.lastChild.textContent=GZ.face?'얼굴이 보여요':'얼굴이 안 보여요';});}
+ GZ.fns.forEach(f=>{try{f(dt);}catch(e){}});requestAnimationFrame(gzTick);}
+async function gzStart(){if(GZ.on)return true;if(!CAN_CAM())throw new Error('nocam');
+ const v=GZ.video||(GZ.video=h('video',{class:'gzvid',playsinline:true,muted:true,'aria-hidden':'true'}));v.muted=true;v.setAttribute('playsinline','');document.body.append(v);
+ GZ.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+ v.srcObject=GZ.stream;await v.play();
+ if(!GZ.fl){toast('얼굴 찾는 도구를 준비하고 있어요… (처음엔 1분쯤 걸려요)',90000);
+  try{const base=new URL('../lib/',location.href).href;const mp=await import(base+'vision_bundle.mjs');const fs=await mp.FilesetResolver.forVisionTasks(base+'wasm');
+   const opt=d=>({baseOptions:{modelAssetPath:base+'face_landmarker.task',delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true});
+   try{GZ.fl=await mp.FaceLandmarker.createFromOptions(fs,opt('GPU'));}catch(e){GZ.fl=await mp.FaceLandmarker.createFromOptions(fs,opt('CPU'));}}
+  finally{document.querySelectorAll('.toast').forEach(x=>x.remove());}}
+ GZ.on=true;v.classList.toggle('hide',!GZ.show);GZ.prev=performance.now();if(!GZ.loop){GZ.loop=true;requestAnimationFrame(gzTick);}return true;}
+function gzStop(){GZ.on=false;GZ.model=null;GZ.who=null;GZ.face=false;GZ.feat=null;try{GZ.stream&&GZ.stream.getTracks().forEach(t=>t.stop());}catch(e){}GZ.stream=null;if(GZ.video)GZ.video.remove();}
+function gzCalibrate(stu){return new Promise(res=>{const steps=[0,1,0,1],S0=[[],[]];let k=0,t=0,tries=0;
+ const tx=h('div',{class:'t'}),L=h('div',{},'왼쪽'),R=h('div',{},'오른쪽'),dots=h('div',{class:'gzdots'});
+ const face=h('span',{class:'gzface'},h('b'),h('span',{},'얼굴을 찾고 있어요'));
+ const ov=h('div',{class:'gzcal',role:'dialog','aria-modal':'true'},tx,h('div',{class:'hv'},L,R),h('div',{class:'ft'},dots,face,h('button',{onclick:()=>end(false)},'그만하기')));
+ document.body.append(ov);
+ const end=ok=>{GZ.fns.delete(fn);ov.remove();stopSpeech();res(ok);};
+ const reset=()=>{k=0;t=0;S0[0]=[];S0[1]=[];dots.replaceChildren(...steps.map(()=>h('i')));setStep();};
+ const setStep=()=>{const s=steps[k];L.classList.toggle('on',s===0);R.classList.toggle('on',s===1);tx.textContent=(stu?stu.name+', ':'')+(s===0?'왼쪽 카드를 봐요':'오른쪽 카드를 봐요');sayList([s===0?'왼쪽을 봐요':'오른쪽을 봐요'],stu&&stu.rate);t=0;};
+ const finish=()=>{if(S0[0].length<10||S0[1].length<10)return retry('얼굴이 잘 안 보였어요. 다시 맞춰요.');
+  const n=3,mean=a=>[...Array(n)].map((_,i)=>a.reduce((x,y)=>x+y[i],0)/a.length),mL=mean(S0[0]),mR=mean(S0[1]);
+  const sd=[...Array(n)].map((_,i)=>{const all=[...S0[0].map(x=>x[i]-mL[i]),...S0[1].map(x=>x[i]-mR[i])];return Math.sqrt(all.reduce((x,y)=>x+y*y,0)/all.length)+1e-4;});
+  const w=mL.map((l,i)=>(mR[i]-l)/(sd[i]*sd[i])),mid=mL.map((l,i)=>(l+mR[i])/2),proj=x=>x.reduce((a,xi,i)=>a+(xi-mid[i])*w[i],0),half=proj(mR)||1,score=x=>proj(x)/half;
+  const all=[...S0[0].map(x=>[x,-1]),...S0[1].map(x=>[x,1])],spread=Math.sqrt(all.reduce((a,[x,g])=>a+(score(x)-g)**2,0)/all.length);
+  if(spread>.8)return retry('왼쪽과 오른쪽이 잘 구분되지 않아요. 고개를 조금 더 돌려서 다시 해요.');
+  GZ.model={score};GZ.who=stu?stu.id:null;tx.textContent='잘했어요!';sayList(['잘했어요'],stu&&stu.rate);GZ.fns.delete(fn);setTimeout(()=>end(true),1000);};
+ const retry=m=>{tries++;tx.textContent=m;sayList([m],stu&&stu.rate);GZ.fns.delete(fn);if(tries>=3){setTimeout(()=>end(false),3500);return;}setTimeout(()=>{GZ.fns.add(fn);reset();},3500);};
+ const fn=dt=>{if(!GZ.face)return;t+=dt;if(t>1300&&GZ.feat&&GZ.feat.blink<.5)S0[steps[k]].push(GZ.feat.v);
+  if(t>3300){dots.children[k].classList.add('f');k++;if(k<steps.length)setStep();else finish();}};
+ reset();GZ.fns.add(fn);});}
+function camButton(){if(!CAN_CAM()){dialog('카메라를 쓸 수 없어요',h('p',{},window.claude?'Claude 화면 안에서는 카메라가 막혀 있어요. 태블릿 크롬에서 아래 주소로 열어 주세요.':'이 브라우저에서는 카메라를 쓸 수 없어요. 크롬에서 https 주소로 열어 주세요.',h('br'),h('a',{href:CAM_URL,target:'_blank',rel:'noopener'},CAM_URL)),[['닫기']]);return;}
+ const refresh=()=>{const r=S.screen;if(r==='teacher')teacherSettings();else{const b=document.getElementById('camb');if(b){b.classList.toggle('on',GZ.on);b.textContent=GZ.on?'📷 켜짐':'📷 켜기';}}};
+ if(!GZ.on){gzStart().then(()=>{refresh();toast('카메라가 켜졌어요. 카메라로 고르는 학생 차례가 되면 맞추기를 해요.',3500);if(S.screen==='choose'&&RUN.camRetry)RUN.camRetry();})
+  .catch(e=>{gzStop();refresh();dialog('카메라를 켜지 못했어요',h('p',{},e&&e.name==='NotAllowedError'?'카메라 사용을 허용해 주세요. 주소창 옆 자물쇠를 눌러 카메라를 허용할 수 있어요.':'다시 시도해 주세요. ('+clip(e&&e.message||e,80)+')'),[['닫기']]);});return;}
+ dialog('카메라 켜짐',h('p',{class:'note'},GZ.model?'맞추기를 했어요. 다른 학생 차례에서는 그 학생과 다시 맞춰요.':'아직 맞추기 전이에요.'),[
+  ['지금 다시 맞추기',()=>{GZ.model=null;GZ.who=null;if(S.screen==='choose'&&RUN.camRetry)RUN.camRetry();else gzCalibrate(null);},'pri'],
+  [GZ.show?'카메라 화면 숨기기':'카메라 화면 보이기',()=>{GZ.show=!GZ.show;if(GZ.video)GZ.video.classList.toggle('hide',!GZ.show);}],
+  ['카메라 끄기',()=>{gzStop();refresh();if(S.screen==='choose'&&RUN.camRetry)RUN.camRetry();}],['닫기']]);}
+function chooser({q,opts,stu,onPick,extras=[],prev,emo,assist}){clearRun();stopSpeech();
+ const mode=assist?'direct':stu.input;const lv=stu.level==='c'||stu.present==='big'?'c':stu.present==='text'?'a':'b';
+ if(mode==='cam')opts=opts.slice(0,2);
+ let picked=false,ready=mode==='direct';
+ const pick=(o)=>{if(picked)return;picked=true;clearRun();stopSpeech();onPick(o,mode);};
+ const grid=h('div',{class:`cards lv-${emo&&lv==='a'?'b':lv} ${mode==='dwell'?'dwell':''} ${mode==='cam'?'cam':''}`,style:`--n:${Math.min(opts.length,lv==='c'?2:4)}`});
+ const cards=opts.map((o,i)=>{const card=h('button',{class:'cardx','aria-label':o.sentence||o.label},
+   h('span',{class:'ring'}),
+   (lv==='a'&&!emo)?[h('span',{class:'em'},o.emoji),h('span',{class:'tx'},o.sentence)]:
+   lv==='c'?[h('span',{class:'em'},o.emoji),h('span',{class:'lb'},o.label)]:
+   [h('span',{class:'em'},o.emoji),h('span',{class:'lb'},o.label),o.sentence?h('span',{class:'tx'},o.sentence):null]);
+  if(mode==='direct'&&stu.voice&&lv!=='a'){const sp=h('span',{class:'say',role:'button','aria-label':'이 카드 읽어 주기',tabindex:'0'},'🔊');sp.addEventListener('click',ev=>{ev.stopPropagation();sayList([o.say||o.label],stu.rate);});card.append(sp);}
+  return card;});
+ grid.append(...cards);
+ const hint=h('div',{class:'hint center'});
+ const sayAll=()=>sayList([q,...opts.map((o,i)=>`${mode==='cam'?(i?'오른쪽, ':'왼쪽, '):opts.length>2?(i+1)+'번, ':''}${lv==='a'?o.sentence||o.label:o.say||o.label}`)],stu.rate);
+ show('choose',prev||null,h('div',{class:'ask'},h('h2',{},q),h('button',{class:'spk','aria-label':'다시 읽어 주기',onclick:()=>{stopSpeech();sayAll();}},'🔊')),grid,hint,
+  extras.length?h('div',{class:'extras'},extras.map(([t,f])=>h('button',{onclick:()=>{if(picked)return;picked=true;clearRun();stopSpeech();f();}},t))):null);
+ if(mode==='direct'){cards.forEach((c,i)=>c.addEventListener('click',()=>pick(opts[i],i)));hint.textContent=assist?'선생님 도움: 이번 한 번은 눌러서 골라요.':'원하는 카드를 눌러요.';if(stu.voice)sayAll();}
+ else if(mode==='cam'){const gzb=h('div',{class:'gzbar'});hint.after(gzb);let auto=true;
+  cards.forEach((c,i)=>c.addEventListener('click',()=>{if(!picked)pick(opts[i],i);}));
+  const run=()=>{if(picked)return;if(RUN.gz){GZ.fns.delete(RUN.gz);RUN.gz=null;}gzb.replaceChildren();cards.forEach(c=>{c.style.setProperty('--p',0);c.classList.remove('lit');});
+   if(!GZ.on){hint.textContent='카메라가 꺼져 있어요. 위의 📷 켜기를 누르거나, 카드를 눌러서 골라요.';if(stu.voice)sayAll();return;}
+   if(!GZ.model||GZ.who!==stu.id){hint.textContent=`${josa(stu.name,'와')} 먼저 맞추기를 해요.`;const cal=()=>{if(document.querySelector('.gzcal'))return;gzCalibrate(stu).then(ok=>{if(!ok)auto=false;if(!picked)run();});};
+    gzb.append(h('button',{class:'pri',onclick:cal},'맞추기 시작'));
+    if(auto)RUN.timers.push(setTimeout(()=>{if(!picked&&S.screen==='choose')cal();},600));return;}
+   const dw=(stu.camDwell||3)*1000,dot=h('i'),face=h('span',{class:`gzface ${GZ.face?'ok':''}`},h('b'),h('span',{},GZ.face?'얼굴이 보여요':'얼굴이 안 보여요'));
+   gzb.append(face,h('span',{class:'gzm',title:'지금 보는 쪽'},dot),h('button',{class:'ghost',onclick:()=>{GZ.model=null;run();}},'다시 맞추기'));
+   let sm=0,side=-1,prog=0,wait=900,go=false;
+   const start=()=>{if(picked)return;ready=true;go=true;hint.textContent=`보고 싶은 카드를 ${stu.camDwell||3}초 동안 바라봐요. (눌러도 골라져요)`;};
+   hint.textContent='잘 듣고 골라요.';
+   RUN.gz=dt=>{if(picked||!go)return;if(wait>0){wait-=dt;return;}
+    if(!GZ.on){run();return;}
+    if(!GZ.face||!GZ.feat){prog=Math.max(0,prog-dt/1500);}
+    else{if(GZ.feat.blink<.5)sm=sm*.7+GZ.model.score(GZ.feat.v)*.3;dot.style.left=(50+Math.max(-1,Math.min(1,sm))*40)+'%';
+     const s=sm<-.4?0:sm>.4?1:-1;
+     if(s!==side){if(prog<.08||(s!==-1&&side!==-1)){side=s;prog=0;}else prog=Math.max(0,prog-dt/600);}
+     if(s===side&&side!==-1)prog+=dt/dw;}
+    cards.forEach((c,j)=>{c.classList.toggle('lit',j===side);c.style.setProperty('--p',j===side?Math.min(1,prog):0);});
+    if(side!==-1&&prog>=1)pick(opts[side],side);};
+   GZ.fns.add(RUN.gz);
+   if(stu.voice)sayAll().then(()=>start());else start();
+   RUN.timers.push(setTimeout(start,20000));};
+  RUN.camRetry=run;run();}
+ else if(mode==='dwell'){hint.textContent=`카드를 ${stu.dwell}초 동안 바라보면(또는 손가락을 대고 있으면) 골라져요.`;
+  const gos=[];cards.forEach((card,i)=>{let st=0,on=false;const stop=()=>{on=false;cancelAnimationFrame(RUN.raf);card.style.setProperty('--p',0);};
+   const go=()=>{if(!ready||picked)return;stop();on=true;st=performance.now();const loop=()=>{if(!on||picked)return;const p=(performance.now()-st)/(stu.dwell*1000);card.style.setProperty('--p',Math.min(1,p));if(p>=1){pick(opts[i],i);return;}RUN.raf=requestAnimationFrame(loop);};RUN.raf=requestAnimationFrame(loop);};
+   gos.push(go);card.addEventListener('pointerenter',go);card.addEventListener('pointerdown',go);card.addEventListener('pointerleave',stop);card.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')stop();});card.addEventListener('pointercancel',stop);});
+  const start=()=>{ready=true;hint.textContent=`지금 골라요! 카드를 ${stu.dwell}초 동안 바라봐요.`;cards.forEach((c,k)=>{if(c.matches(':hover'))gos[k]();});};
+  if(stu.voice)sayAll().then(()=>{if(!picked)start();});else start();
+  RUN.timers.push(setTimeout(()=>{if(!ready&&!picked)start();},20000));}
+ else{let i=-1;const lit=()=>cards.forEach((c,k)=>c.classList.toggle('lit',k===i));
+  const step=()=>{i=(i+1)%cards.length;lit();if(stu.voice)sayList([opts[i].say||opts[i].label],stu.rate);};
+  hint.textContent=`불빛이 ${stu.scan}초마다 옮겨 가요. 원하는 카드에 불이 들어오면 스위치(스페이스·엔터)나 화면을 눌러요.`;
+  const choose=()=>{if(!ready||i<0||picked)return;pick(opts[i],i);};
+  RUN.key=e=>{if(e.key===' '||e.key==='Enter'){if(document.querySelector('.over'))return;e.preventDefault();choose();}};document.addEventListener('keydown',RUN.key);
+  cards.forEach(c=>c.addEventListener('click',choose));
+  const begin=()=>{if(picked)return;ready=true;step();RUN.timers.push(setInterval(step,stu.scan*1000));};
+  if(stu.voice)sayList([q],stu.rate).then(ok=>{if(!picked)RUN.timers.push(setTimeout(begin,300));});else begin();}}
+
+/* ===== 교사 메뉴(길게 누르기) ===== */
+function teacherMenu(){const b=S.book;if(!b)return;const c=b.cur;
+ dialog('교사 메뉴',h('p',{class:'note'},'학생 화면에는 보이지 않는 메뉴예요.'),[
+  c&&S.screen==='choose'?['선택 도와주기(이번 한 번 눌러서)',()=>{c.assistNow=true;saveBook(b);storyChoose();},'pri']:null,
+  ['차례 학생 바꾸기',pickOtherStudent],
+  b.pages.length?['앞 쪽 지우고 다시 만들기',()=>dialog('앞 쪽을 지울까요?',h('p',{},`${b.pages[b.pages.length-1].no}쪽: ${b.pages[b.pages.length-1].text}`),[['지워요',()=>{b.pages.pop();b.cur=null;saveBook(b);turnScreen();},'pri'],['그만둬요']])]:null,
+  ['저장하고 처음으로',home],['닫기']].filter(Boolean));}
+
+/* ===== 완성 ===== */
+async function finishBook(){const b=S.book;top({title:'이야기 완성!'});
+ if(!b.titleOpts){thinking('제목 후보를 만들고 있어요');let t=null;
+  try{const r=await ai(`${head(b)}\n완성한 이야기:\n${pagesTxt(b)}\n학생들이 고를 제목 후보 3개(10자 이내, 동화 같은 말).\nJSON으로만: {"titles":["","",""]}`,15000);t=(r&&r.titles||[]).map(x=>clip(x,20)).filter(Boolean);}catch(e){}
+  if(S.book!==b)return;const nm=b.setting.name;b.titleOpts=(t&&t.length>=2?t:[`${nm}의 이야기`,`${josa(nm,'와')} 친구들`,`우리가 만든 이야기`]).slice(0,3);saveBook(b);}
+ if(b.title)return bookView();
+ show('title',h('div',{class:'ask'},h('h2',{},'책 제목을 골라요'),h('button',{class:'spk',onclick:()=>sayList(['책 제목을 골라요.',...b.titleOpts])},'🔊')),
+  h('p',{class:'note'},'반 친구들이 함께 골라요.'),
+  h('div',{class:'grid2'},b.titleOpts.map(t=>h('button',{class:'opt',onclick:()=>{b.title=t;b.done=true;b.doneDate=today();saveBook(b);bookView();}},h('span',{class:'em'},'📕'),t))),
+  h('div',{class:'panel row',style:'margin-top:18px'},h('input',{id:'tFree',placeholder:'직접 적기',style:'flex:1'}),h('button',{class:'pri',onclick:()=>{const v=clip($('#tFree').value.trim(),20);if(!v)return toast('제목을 적어 주세요');b.title=v;b.done=true;b.doneDate=today();saveBook(b);bookView();}},'이걸로')));}
+async function offer(name,data,mime){const d=await use('downloads');if(!d)return toast('이 화면에서는 내려받기가 안 돼요. 복사 버튼을 써 주세요',3200);
+ try{await d.save({filename:name,data:new Blob([data],{type:mime})});}catch(e){toast('내려받기를 못 했어요. 복사 버튼을 써 주세요');}}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('복사했어요');}catch(e){toast('복사가 안 됐어요. 아래 글을 길게 눌러 복사해 주세요',3200);}}
+const csvEsc=v=>{const s=String(v==null?'':v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+const LOGCOLS=[['date','날짜'],['page','쪽'],['student','학생'],['level','수준'],['present','제시 방법'],['input','입력 방법'],['options_shown','선택지 수'],['picked','고른 것'],['final_text','책에 들어간 글'],['free_input','직접 말함'],['reshow_count','다른 거 보기'],['undo_count','되돌리기'],['teacher_assist','선생님 도움'],['time_to_pick_sec','고른 시간(초)']];
+const logCSV=rows=>'﻿'+[LOGCOLS.map(c=>c[1]).join(','),...rows.map(r=>LOGCOLS.map(([k])=>csvEsc(typeof r[k]==='boolean'?(r[k]?'예':'아니요'):r[k])).join(','))].join('\n');
+const storyTxt=b=>`${b.title||''}\n주제: ${b.topic.text}\n\n`+b.pages.map(p=>`${p.no}쪽 (${p.student})\n${p.text}`).join('\n\n');
+function bookView(){const b=S.book;stopSpeech();top({title:b.title||'완성한 이야기'});
+ const js=()=>JSON.stringify(sceneExport(b),null,1);const pre=h('pre',{},js());
+ const missing=b.pages.filter(p=>!p.scene||!p.scene.ai).length;
+ show('book',h('div',{class:'stack'},h('h1',{},b.title||''),h('p',{class:'note'},`${b.topic.text} · ${b.pages.length}쪽 · ${b.doneDate||''}`),
+  h('div',{class:'row'},h('button',{class:'spk',onclick:()=>sayList([b.title||'',...b.pages.map(p=>p.text)])},'🔊 처음부터 읽어 주기'),h('button',{class:'ghost',onclick:()=>{stopSpeech();}},'멈추기')),
+  S.settings.ai?h('div',{class:'panel row'},h('span',{style:'flex:1'},b.reviewed?'책 전체 흐름을 점검했어요.':'완성한 책을 처음부터 이어 읽고 시간·시점·인물 등장이 어색한 곳을 찾아 다듬어요(선생님이 쪽마다 골라요).'),h('button',{class:b.reviewed?'ghost':'pri',onclick:flowReview},b.reviewed?'다시 점검하기':'책 전체 흐름 점검')):null,
+  h('div',{class:'stack'},b.pages.map(p=>h('div',{class:'page'},h('div',{class:'no'},`${p.no}쪽 · ${p.student}`+(p.base&&p.base!==p.text?` · 고른 문장: ${p.base}`:'')),h('div',{class:'row'},h('span',{style:'font-size:46px'},p.emoji||'📖'),h('span',{class:'txt',style:'flex:1'},p.text))))),
+  h('div',{class:'panel stack'},h('h3',{},'그림 단계로 넘기기'),h('p',{class:'note'},'쪽마다 장소, 인물 생김새, 핵심 행동, 표정, 구도를 정리한 장면 정보예요. 그림 앱(예: 힉스필드)에 이 내용을 넘겨 그려요.'),
+   missing&&S.settings.ai?h('p',{class:'note'},`${missing}쪽은 행동 설명이 아직 비어 있어요.`):null,
+   h('div',{class:'row'},h('button',{class:'pri',onclick:()=>copy(js())},'장면 정보 복사'),h('button',{onclick:()=>offer(`장면정보_${b.title||'이야기'}.json`,js(),'application/json')},'파일로 받기'),
+    S.settings.ai?h('button',{class:'ghost',onclick:async e=>{e.target.disabled=true;e.target.textContent='정리하는 중...';for(const p of b.pages)if(!p.scene||!p.scene.ai)await aiScene(b,p);bookView();}},'빈 장면 정보 채우기'):null),pre),
+  h('div',{class:'panel stack'},h('h3',{},'그림 프롬프트'),h('p',{class:'note'},'그림 앱(예: 힉스필드)에 그대로 붙여 넣는 글이에요. 먼저 ① 인물 그림을 만들고, 그 그림을 참고 이미지로 넣은 뒤 ② 쪽마다 붙여 넣으면 인물 모습이 일정하게 나와요. 인물 생김새·특징은 \'우리가 정한 이야기\' 화면에서 고칠 수 있어요.'),
+   h('label',{class:'row',style:'font-weight:700'},'그림체',h('select',{style:'font-size:18px;min-height:44px',onchange:e=>{b.art=e.target.value;saveBook(b);bookView();}},Object.entries(ART).map(([k,v])=>h('option',{value:k,selected:(b.art||'crayon')===k},v.n)))),
+   h('div',{class:'row'},h('button',{class:'pri',onclick:()=>copy(charPrompt(b))},'① 인물 그림 프롬프트 복사'),h('button',{onclick:()=>copy(b.pages.map(p=>`[${p.no}쪽]\n${pagePrompt(b,p)}`).join('\n\n'))},'② 모든 쪽 프롬프트 복사')),
+   h('div',{class:'stack'},b.pages.map(p=>h('div',{class:'row',style:'align-items:flex-start'},h('strong',{style:'min-width:3em'},p.no+'쪽'),h('span',{class:'note',style:'flex:1;color:#333;font-size:14px'},pagePrompt(b,p)),h('button',{class:'ghost',style:'min-height:40px;padding:4px 14px',onclick:()=>copy(pagePrompt(b,p))},'복사'))))),
+  h('div',{class:'panel stack'},h('h3',{},'이야기 글과 교사 기록'),
+   h('div',{class:'row'},h('button',{onclick:()=>copy(storyTxt(b))},'이야기 글 복사'),h('button',{onclick:()=>offer(`이야기_${b.title||''}.txt`,storyTxt(b),'text/plain')},'글 파일로 받기'),
+    h('button',{onclick:()=>offer(`교사기록_${b.title||''}.csv`,logCSV(b.pages.map(p=>p.log)),'text/csv')},'교사 기록 파일로 받기(엑셀)'),h('button',{class:'ghost',onclick:records},'교사 기록 보기'))),
+  h('div',{class:'row'},h('button',{class:'big',onclick:home},'처음으로'))));}
+
+/* ===== 교사 기록 ===== */
+function records(){stopSpeech();top({title:'교사 기록',undo:home});const L=S.settings.students;let who='';
+ const rows=()=>S.books.flatMap(b=>b.pages.map(p=>({...p.log,book:b.title||b.topic.text}))).filter(r=>!who||r.student===who);
+ const box=h('div');
+ const draw=()=>{const R=rows();const by={};for(const r of R){(by[r.student]=by[r.student]||[]).push(r);}
+  box.replaceChildren(
+   h('div',{class:'grid2',style:'margin-bottom:16px'},Object.entries(by).map(([n,a])=>h('div',{class:'panel'},h('h3',{},n),
+    h('div',{style:'font-size:15px'},`만든 쪽 ${a.length}개`,h('br'),`스스로 고름 ${a.filter(r=>!r.teacher_assist).length}번 · 선생님 도움 ${a.filter(r=>r.teacher_assist).length}번`,h('br'),`직접 말함 ${a.filter(r=>r.free_input).length}번 · 다른 거 보기 ${a.reduce((s,r)=>s+(+r.reshow_count||0),0)}번`,h('br'),`고른 시간 평균 ${Math.round(a.reduce((s,r)=>s+(+r.time_to_pick_sec||0),0)/a.length)}초`)))),
+   R.length?h('div',{class:'scroll'},h('table',{},h('thead',{},h('tr',{},h('th',{},'책'),LOGCOLS.map(c=>h('th',{},c[1])))),h('tbody',{},R.map(r=>h('tr',{},h('td',{},r.book),LOGCOLS.map(([k])=>h('td',{},typeof r[k]==='boolean'?(r[k]?'예':'아니요'):String(r[k]??'')))))))):h('p',{},'아직 기록이 없어요.'));};
+ draw();
+ show('records',h('div',{class:'stack'},h('h2',{},'교사 기록'),h('p',{class:'note'},'학생이 고른 사실만 남겨요(평가 말 없음). IEP 평가 자료로 쓸 때는 학교 양식에 맞게 옮겨 주세요. [확인 필요: 학교 IEP 평가 양식]'),
+  h('div',{class:'row'},h('select',{'aria-label':'학생 고르기',onchange:e=>{who=e.target.value;draw();}},h('option',{value:''},'모든 학생'),L.map(s=>h('option',{value:s.name},s.name))),
+   h('button',{onclick:()=>offer(`교사기록_${today()}.csv`,logCSV(rows()),'text/csv')},'파일로 받기(엑셀)'),h('button',{class:'ghost',onclick:()=>copy(logCSV(rows()).slice(1))},'표 복사')),box));}
+
+/* ===== 시작 ===== */
+loadLocal();home();initDB();
+}
+</script>
+</body>
+</html>
