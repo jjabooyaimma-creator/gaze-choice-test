@@ -267,7 +267,7 @@ function home(){stopSpeech();clearRun();S.book=null;top({});
   h('div',{class:'stack'},h('h1',{},'우리가 고르는 이야기'),
    h('p',{style:'font-size:20px;margin:0'},'친구가 만든 장면을 이어받아, 내가 고른 문장으로 다음 쪽을 만들어요. 그림은 나중에 그림 단계에서 그려요.'),
    h('div',{class:'row'},h('button',{class:'pri big',onclick:startBook},'새 이야기 시작'),h('button',{class:'big',onclick:teacherSettings},'교사 설정')),
-   h('div',{class:'row'},h('button',{class:'ghost',onclick:records},'교사 기록 보기'),h('span',{class:'note'},!AI_OK()?'이 주소에서는 이야기 요정(AI)이 연결되지 않았어요: 교사 설정에서 Gemini 키를 넣어 주세요':S.settings.ai?'이야기 요정(AI) 켜짐':'이야기 요정(AI) 꺼짐: 준비한 문장으로 진행'))),
+   h('div',{class:'row'},h('button',{class:'ghost',onclick:records},'교사 기록 보기'),!AI_OK()?h('button',{class:'ghost',onclick:()=>{teacherSettings();setTimeout(()=>document.getElementById('gempanel')?.scrollIntoView({block:'start'}),50);}},'이야기 요정(AI) 연결하기'):null,h('span',{class:'note'},!AI_OK()?'이 기기에서는 이야기 요정(AI)이 아직 연결되지 않았어요':S.settings.ai?'이야기 요정(AI) 켜짐':'이야기 요정(AI) 꺼짐: 준비한 문장으로 진행'))),
   bookArt()),
   going.length?h('section',{class:'stack',style:'margin-top:24px'},h('h3',{},'이어서 만들기'),h('div',{class:'booklist'},going.map(b=>h('button',{onclick:()=>resume(b)},h('span',{},b.topic.text+' · '+((b.setting&&b.setting.name)||'설정 중')),h('span',{class:'note'},`${b.pages.length}/${b.total}쪽`))))):null,
   done.length?h('section',{class:'stack',style:'margin-top:24px'},h('h3',{},'완성한 이야기'),h('div',{class:'booklist'},done.map(b=>h('button',{onclick:()=>{S.book=b;bookView();}},h('span',{},b.title||b.topic.text),h('span',{class:'note'},b.doneDate||''))))):null,
@@ -307,8 +307,15 @@ function teacherSettings(){stopSpeech();top({title:'교사 설정'});const st=S.
 function gemPanel(){const k=h('input',{type:'password',autocomplete:'off','aria-label':'Gemini API 키',placeholder:gemKey()?'저장된 키가 있어요 (바꾸려면 새 키 붙여 넣기)':'여기에 Gemini API 키를 붙여 넣어요',style:'flex:1;min-width:16em'});
  const msg=h('span',{class:'note'},gemKey()?'연결됨':'아직 연결 안 됨');
  const test=async()=>{msg.textContent='시험하는 중…';try{const r=await gemJson('"안녕"을 동화체 한 문장으로 바꿔 줘. JSON: {"text":"..."}');msg.textContent='연결됐어요: '+clip(r&&r.text,40);}catch(e){msg.textContent=e.status===400||e.status===403?'키가 맞지 않아요. 다시 확인해 주세요.':e.status===429?'무료 사용량을 넘었어요. 조금 뒤에 다시 해 주세요.':'연결하지 못했어요 ('+clip(e.message,40)+')';}};
- return h('div',{class:'panel stack'},h('h3',{},'이야기 요정(AI) 연결: Gemini'),
-  h('p',{class:'note',style:'margin:0'},'이 주소에서는 선생님의 Gemini API 키로 이야기 요정을 써요. 키는 이 기기 브라우저에만 저장돼요. 무료 사용 시 구글이 입력 글을 서비스 개선에 쓰고 사람이 읽을 수 있어요. 학생 실명이나 개인정보는 넣지 말아 주세요. 키 받는 곳: aistudio.google.com/apikey'),
+ return h('div',{class:'panel stack',id:'gempanel'},h('h3',{},'이야기 요정(AI) 연결: Gemini'),
+  h('p',{class:'note',style:'margin:0'},'키는 이 기기 브라우저에만 저장돼요. 새 태블릿에서는 아래 순서로 한 번만 넣어 주세요. 같은 키를 여러 기기에 넣어도 돼요.'),
+  h('ol',{style:'margin:0;padding-left:1.4em;font-size:17px;line-height:1.7'},
+   h('li',{},'아래 ',h('b',{},'키 받으러 가기'),'를 눌러요. (새 탭이 열려요)'),
+   h('li',{},'선생님 구글 계정으로 들어가서, 키 목록의 ',h('b',{},'키 복사'),' 아이콘을 눌러요. 키가 없으면 ',h('b',{},'API 키 만들기'),'를 눌러요.'),
+   h('li',{},'이 탭으로 돌아와 ',h('b',{},'붙여넣기'),'를 누르고, ',h('b',{},'저장하고 시험'),'을 눌러요. "연결됐어요"가 나오면 끝이에요.')),
+  h('p',{class:'note',style:'margin:0'},'무료 사용 시 구글이 입력 글을 서비스 개선에 쓰고 사람이 읽을 수 있어요. 학생 실명이나 개인정보는 넣지 말아 주세요.'),
+  h('div',{class:'row'},h('a',{href:'https://aistudio.google.com/apikey',target:'_blank',rel:'noopener',class:'pri',style:'display:inline-flex;align-items:center;min-height:48px;padding:8px 20px;border-radius:14px;background:#0D47A1;color:#fff;text-decoration:none;font-weight:700'},'키 받으러 가기'),
+   h('button',{onclick:async()=>{try{const t=(await navigator.clipboard.readText()||'').trim();if(!t)return toast('복사한 키가 없어요. 키 복사를 먼저 눌러 주세요');k.value=t;toast('붙여 넣었어요. 저장하고 시험을 눌러 주세요');}catch(e){k.focus();toast('칸을 길게 눌러 붙여넣기 해 주세요');}}},'붙여넣기')),
   h('div',{class:'row'},k,h('button',{class:'pri',onclick:()=>{const v=k.value.trim();if(!v)return toast('키를 붙여 넣어 주세요');try{localStorage.setItem(GEMK,v);}catch(e){}k.value='';test();}},'저장하고 시험'),
    h('button',{class:'ghost',onclick:test},'연결 시험'),h('button',{class:'ghost',onclick:()=>{try{localStorage.removeItem(GEMK);}catch(e){}msg.textContent='키를 지웠어요';}},'키 지우기')),msg);}
 function practice(){const st=S.settings.students;
