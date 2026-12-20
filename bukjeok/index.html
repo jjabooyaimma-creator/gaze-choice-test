@@ -498,7 +498,7 @@ JSON으로만:
 {"choices":[{"label":"","sentence":"","say":"","emoji":"","symbol":"","fit":3}]}`,45000,'default');
    list=(r&&r.choices||[]).filter(x=>x&&x.sentence&&(+x.fit||3)>=2).sort((a,z)=>(+z.fit||3)-(+a.fit||3)).map(x=>({label:clip(x.label,10)||clip(x.sentence,6),sentence:clip(x.sentence,70),say:clip(x.say||x.sentence,70),emoji:clip(x.emoji,8)||guessEmoji(x.sentence),symbol:clip(x.symbol,60),ai:true}))
     .filter(x=>!c.shown.includes(x.sentence)&&!b.pages.some(p=>p.text===x.sentence||p.base===x.sentence));
-   const nw=(out.new||[]);if(nw.length&&list.length){const has=x=>nw.every(m=>x.sentence.includes(m));const good=list.filter(has);list=good.length>=n?good:good.concat(list.filter(x=>!has(x)));}}catch(e){if(S.settings.ai)toast('이야기 요정이 쉬는 중이에요. 준비한 이야기로 보여 줄게요',3000);}
+   const nw=(out.new||[]);if(nw.length&&list.length){const has=x=>nw.every(m=>x.sentence.includes(m));const good=list.filter(has);list=good.length>=n?good:good.concat(list.filter(x=>!has(x)));}}catch(e){if(S.settings.ai&&window.claude)toast('이야기 요정이 쉬는 중이에요. 준비한 이야기로 보여 줄게요',3000);}
   if(S.book!==b||b.cur!==c)return;
   list=(list||[]);if(list.length<n)list=list.concat(fallbackChoices(b,no,c.shown.concat(list.map(x=>x.sentence))));
   c.opts=shuffle(list.slice(0,n));c.shown=c.shown.concat(c.opts.map(o=>o.sentence)).slice(-30);c.t0=Date.now();saveBook(b);}
@@ -582,7 +582,7 @@ ${POLISH_RULES}
 JSON으로만: {"pages":[{"page":1,"text":"","why":""}]}`,60000,'default');
   rev=(r&&r.pages||[]).filter(x=>x&&x.text&&b.pages[x.page-1]&&x.text.trim()!==b.pages[x.page-1].text).map(x=>({page:+x.page,text:clip(x.text,140).trim(),why:clip(x.why,30),on:true}));}catch(e){}
  if(S.book!==b)return;
- if(!rev){toast('이야기 요정이 쉬는 중이에요. 조금 뒤에 다시 해 주세요',3000);return bookView();}
+ if(!rev){toast(window.claude?'이야기 요정이 쉬는 중이에요. 조금 뒤에 다시 해 주세요':'이 주소에서는 이야기 요정(AI)을 쓸 수 없어요',3000);return bookView();}
  if(!rev.length){toast('흐름이 자연스러워서 고칠 곳이 없어요',3000);b.reviewed=true;saveBook(b);return bookView();}
  top({title:'책 전체 흐름 점검',undo:bookView});
  const rows=rev.map(x=>{const p=b.pages[x.page-1];const cb=h('input',{type:'checkbox',checked:true,style:'width:28px;height:28px;min-height:0',onchange:e=>{x.on=e.target.checked;}});
