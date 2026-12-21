@@ -101,6 +101,11 @@ pre{background:#0B2A5B;color:#E3F2FD;border-radius:12px;padding:12px;max-height:
 /* ===== 디자인 2026. 12. 21.: 귀여운 글꼴(개구 굵게+고운돋움), 크레파스 책 꾸밈, 태블릿 가로 겹침 고침 ===== */
 html{word-break:keep-all;overflow-wrap:anywhere}
 body{background:var(--bg) url(img/bg_books.jpg) center bottom/100% auto no-repeat}#top,main{position:relative;z-index:1}
+body.room{background:var(--bg) url(img/bg_park.jpg) center bottom/cover no-repeat fixed}body.room::after{display:none}
+body.room .page,body.room .cardx,body.room .opt{background:rgba(255,255,255,.93)}
+/* 배경 그림 위 반투명 흰 막: 글씨와 선택지가 잘 보이도록 */
+body.room::before{content:"";position:fixed;inset:0;background:rgba(255,255,255,.72);z-index:0;pointer-events:none}
+body.room #top{background:rgba(227,242,253,.92)}body.room main{background:transparent}
 h1,h2,h3,#top .who,.cardx .lb,.page .txt,.think,.gzcal .t,.chip,button,.opt,.picked h2{font-family:var(--fd);font-weight:700}
 h1{font-size:clamp(44px,7vw,68px);line-height:1.1}h2{font-size:clamp(34px,4.8vw,46px);line-height:1.15}h3{font-size:30px}
 button{font-size:24px;line-height:1.1;letter-spacing:-.01em;box-shadow:0 4px 0 rgba(13,71,161,.18);transition:transform .08s,box-shadow .08s}
@@ -315,7 +320,7 @@ function top(o={}){const t=$('#top');t.replaceChildren();
   const go=()=>{tm=setTimeout(()=>{tm=null;teacherMenu();},800);};const no=()=>{if(tm){clearTimeout(tm);tm=null;toast('교사 메뉴는 길게 눌러요');}};
   b.addEventListener('pointerdown',go);b.addEventListener('pointerup',no);b.addEventListener('pointerleave',()=>{if(tm){clearTimeout(tm);tm=null;}});
   b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();teacherMenu();}});t.append(b);}}
-function show(name,...kids){S.screen=name;const m=$('#app');m.replaceChildren(...kids.flat(9).filter(x=>x!=null&&x!==false));window.scrollTo(0,0);}
+function show(name,...kids){S.screen=name;document.body.classList.toggle('room',name==='turn'||name==='setting');const m=$('#app');m.replaceChildren(...kids.flat(9).filter(x=>x!=null&&x!==false));window.scrollTo(0,0);}
 function thinking(t){show('think',h('div',{class:'think'},h('img',{class:'mascot',src:'img/mascot_book.jpg',alt:''}),h('div',{},t),h('div',{class:'dots'},h('i'),h('i'),h('i'))));}
 function dialog(title,body,btns){const o=h('div',{class:'over'});const close=()=>o.remove();
  o.append(h('div',{class:'dlg',role:'dialog','aria-modal':'true'},h('h3',{},title),body,h('div',{class:'row'},btns.map(([t,f,c])=>h('button',{class:c||'',onclick:()=>{close();f&&f();}},t)))));
@@ -487,14 +492,16 @@ function applyCast(b){const st=b.setting;const all=st.hero==='__all';const hero=
  st.name=all?(st.cast.length>3?'우리 반 친구들':st.cast.map(c=>c.name).join(', ')):hero.name;st.kind=all?'함께 나오는 친구들':'';
  st.friends=st.cast.filter(c=>all||c!==hero).map(c=>c.name);}
 async function placeStep(){const b=S.book,st=b.setting;top({title:'이야기 설정',undo:castScreen});
- let opts=(PLACES.def).map(([l,e])=>({label:l,say:l,emoji:e}));
+ // 주제에 맞는 장소만: 선생님이 적은 '나왔으면 하는 장소'가 있으면 그것만, 없으면 AI가 주제에 맞춰 만든 장소만 씀(교실·운동장 같은 고정 목록은 쓰지 않음)
+ const fromExtra=()=>String(b.topic.extra||'').split(/[,\n、]/).map(x=>x.trim()).filter(Boolean).slice(0,5).map(l=>({label:clip(l,10),say:clip(l,20),emoji:'📍'}));
+ let opts=fromExtra();
  if(S.settings.ai){thinking('이야기 요정이 장소 후보를 준비하고 있어요');
-  try{const r=await ai(`${head(b)}\n이야기가 시작될 장소 선택지 5개를 만들어. 주제에 어울리고 학생이 잘 아는 장소.\n- 각 선택지: label(2~6글자), emoji(이모지 1개)\nJSON으로만: {"options":[{"label":"","emoji":""}]}`,20000);
-   const a=(r&&r.options||[]).filter(o=>o&&o.label).map(o=>({label:clip(o.label,10),say:clip(o.label,20),emoji:clip(o.emoji,8)||'📍'}));if(a.length>=3)opts=a.slice(0,5);}catch(e){}
+  try{const r=await ai(`${head(b)}\n이야기가 시작될 장소 선택지 5개를 만들어. 주제 '${b.topic.text}'에 꼭 맞는 장소만. 주제와 상관없는 기본 장소(교실, 운동장, 복도, 집 같은 것)는 주제가 그곳에서 일어날 때만 넣어.\n- 각 선택지: label(2~6글자), emoji(이모지 1개)\nJSON으로만: {"options":[{"label":"","emoji":""}]}`,20000);
+   const a=(r&&r.options||[]).filter(o=>o&&o.label).map(o=>({label:clip(o.label,10),say:clip(o.label,20),emoji:clip(o.emoji,8)||'📍'}));if(a.length>=3)opts=a.slice(0,5);else if(!opts.length)opts=[];}catch(e){}
   if(S.book!==b)return;top({title:'이야기 설정',undo:castScreen});}
  const pick=v=>{st.place=v;saveBook(b);confirmSetting();};
  show('setting',stepsBar(2),h('div',{class:'ask'},h('h2',{},'이야기는 어디에서 시작해요?'),h('button',{class:'spk','aria-label':'읽어 주기',onclick:()=>sayList(['이야기는 어디에서 시작해요?',...opts.map(o=>o.label)])},'🔊')),
-  h('div',{class:'grid2'},opts.map(o=>h('button',{class:'opt',onclick:()=>pick(o.label)},h('span',{class:'em'},o.emoji),o.label))),
+  opts.length?h('div',{class:'grid2'},opts.map(o=>h('button',{class:'opt',onclick:()=>pick(o.label)},h('span',{class:'em'},o.emoji),o.label))):h('p',{class:'note'},'주제에 맞는 장소 후보가 없어요. 아래 칸에 장소를 직접 적거나, 다른 거 보여 줘를 눌러 주세요.'),
   h('div',{class:'panel row',style:'margin-top:18px'},h('input',{id:'slotFree',placeholder:'직접 적기',style:'flex:1'}),h('button',{class:'pri',onclick:()=>{const v=clip($('#slotFree').value.trim(),12);if(!v)return toast('적어 주세요');pick(v);}},'이걸로')),
   S.settings.ai?h('div',{class:'extras'},h('button',{onclick:placeStep},'🔄 다른 거 보여 줘')):null);}
 async function confirmSetting(){const b=S.book,st=b.setting;const cast=st.cast||[];
