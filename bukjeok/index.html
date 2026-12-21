@@ -611,6 +611,8 @@ JSON으로만: {"text":"","state":{"time":"","place":"","present":[],"met":[]}}`
  text=stripLooks(b,text);
  {const CONN=/^(잠시 뒤|그때|그러자|그래서|얼마 뒤|조금 뒤|그 뒤|그다음|그런데|마침내|드디어)[,，]?\s*/;const m=text.match(CONN);
   if(m&&b.pages.slice(-3).some(p=>String(p.text).trim().startsWith(m[1])))text=text.slice(m[0].length).trim();}
+ {/* 앞 쪽과 같은 장소 말(○○에서)로 시작하면 덜어 냄 */const lead=t=>{const w=String(t).trim().split(' ');for(let k=1;k<=4&&k<=w.length;k++)if(/에서[,]?$/.test(w[k-1]))return w.slice(0,k).join(' ');return '';};
+  const L=lead(text);if(L&&b.pages.slice(-3).some(p=>lead(p.text)===L)){const rest=text.slice(L.length).trim().replace(/^,\s*/,'');if(rest.length>8)text=rest;}}
  if(text.length>80&&!short){try{return await polish(b,pick,no,text);}catch(e){}}
  const st=r.state||{};return {text,state:{time:clip(st.time,20),place:clip(st.place,20),present:(st.present||[]).slice(0,6).map(x=>clip(x,12)),met:(st.met||[]).slice(0,10).map(x=>clip(x,12))}};}
 async function pageConfirm(redo){const b=S.book,c=b.cur,s=curStu(b);const lp=b.pages[b.pages.length-1];
