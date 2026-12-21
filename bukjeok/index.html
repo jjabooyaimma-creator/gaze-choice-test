@@ -310,13 +310,15 @@ const partFor=(no,total)=>{const r=(no-1)/Math.max(1,total);return r<.17?'기':r
 const castNames=b=>((b.setting&&b.setting.cast)||[]).map(c=>c.name).filter(Boolean);
 /* 인물 이름 앞 생김새 꾸밈말은 늘 덜고(그림이 보여 줌), 이미 나온 인물은 소개 말(별을 좋아하는)도 덜어 냄 */
 function stripLooks(b,text){const cast=((b.setting&&b.setting.cast)||[]);if(!cast.length)return text;
- const src=cast.map(c=>[c.intro,c.look,c.trait].filter(Boolean).join(' ')).join(' ');const words=new Set(src.split(/[\s,]+/).filter(Boolean));
+ /* 꾸밈말은 그 이름 인물의 소개·생김새 낱말만 덜어 냄(다른 인물 소개 낱말까지 지우면 '축하 노래를 콩이에게'의 '노래를'처럼 내용이 빠짐) */
+ const srcOf=c=>[c.intro,c.look,c.trait].filter(Boolean).join(' ');let src='',words=new Set();
  const WEAR=/^(쓴|쓰고|두른|두르고|입은|입고|맨|매고|신은|신고|낀|끼고|단|달고|든|들고|한|하고)$/;
  const desc=w=>{const x=w.replace(/[,.]$/,'');if(!x)return false;if(words.has(x)||WEAR.test(x))return true;const st=x.replace(/(을|를|의|에|이|가)$/,'');if(st!==x&&st.length>=1&&(words.has(st)||(st.length>=2&&src.includes(st))))return true;
   if(/(한|운|은|고|인|는)$/.test(x)&&x.length>=2&&src.includes(x.slice(0,2)))return true;return false;};
  const prev=b.pages.map(p=>String(p.text||'')).join(' ');
  const tk=String(text).split(' ');const names=cast.map(c=>c.name).filter(Boolean);
  for(let i=0;i<tk.length;i++){const nm=names.find(n=>tk[i].startsWith(n));if(!nm)continue;
+  src=srcOf(cast.find(c=>c.name===nm)||{});words=new Set(src.split(/[\s,]+/).filter(Boolean));if(!src)continue;
   let j=i-1;let bridge=false;while(j>=0&&i-j<=14){if(desc(tk[j])){j--;continue;}
    /* '지도를 잘 보는'처럼 소개 말 끝의 꾸밈 낱말 하나는 이어서 봄 */if(!bridge&&j===i-1&&(w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return /(는|던)$/.test(w)||(c>=0&&c<11172&&c%28===4);})(tk[j])&&j>0&&desc(tk[j-1])){bridge=true;j--;continue;}break;}
   let s=j+1,e=i-1;if(e<s)continue;
