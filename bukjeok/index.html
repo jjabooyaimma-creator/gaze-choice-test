@@ -185,17 +185,22 @@ async function sayList(arr,rate){const my=++speakTok;try{TTS&&TTS.stop();}catch(
 const GEMK='bukjeok_gemini_key';
 const gemKey=()=>{try{return localStorage.getItem(GEMK)||'';}catch(e){return '';}};
 const AI_OK=()=>!!window.claude||!!gemKey();
-const GEM_MODELS=['gemini-flash-latest','gemini-3.8-flash','gemini-3.5-flash-lite'];
-async function gemJson(prompt){const key=gemKey();if(!key)throw new Error('no-ai');let last=null;
- for(const m of GEM_MODELS){const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-   body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt+'\n\n답은 JSON 하나만 써.'}]}],generationConfig:{responseMimeType:'application/json',temperature:0.9}})});
-  if(r.status===404){last=new Error('model');continue;}
-  if(!r.ok){const e=new Error('gemini '+r.status);e.status=r.status;throw e;}
-  const d=await r.json();const t=((d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[]).map(x=>x.text||'').join('').trim().replace(/^```(?:json)?\s*|\s*```$/g,'');
-  return JSON.parse(t);}
+const GEM_MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash','gemini-flash-latest']; /* 빠른 모델부터, 바쁘거나 안 되면 다음 모델 */
+let AI_ERR='';
+const aiWhy=()=>AI_ERR?' ('+AI_ERR+')':'';
+async function gemJson(prompt){const key=gemKey();if(!key){AI_ERR='키 없음';throw new Error('no-ai');}let last=null;
+ for(const m of GEM_MODELS){for(let a=0;a<2;a++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),35000);
+  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt+'\n\n답은 JSON 하나만 써.'}]}],generationConfig:{responseMimeType:'application/json',temperature:0.9}})});
+   if(!r.ok){const e=new Error('gemini '+r.status);e.status=r.status;throw e;}
+   const d=await r.json();const t=((d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[]).filter(x=>!x.thought).map(x=>x.text||'').join('').trim().replace(/^```(?:json)?\s*|\s*```$/g,'');
+   const j=JSON.parse(t);AI_ERR='';return j;}
+  catch(e){last=e;AI_ERR=e.status===429?'무료 사용량을 넘었어요':e.status===400||e.status===403?'키가 맞지 않아요':e.status===503?'Gemini가 바빠요':e.name==='AbortError'?'대답이 너무 늦어요':e instanceof SyntaxError?'대답 모양이 이상해요':'연결 오류';
+   if(e.status===400||e.status===403)throw e;if(e.status===503&&a===0){await new Promise(r=>setTimeout(r,1500));continue;}break;}
+  finally{clearTimeout(tm);}}}
  throw last||new Error('gemini');}
 async function ai(prompt,ms=30000,tier='quick'){if(!S.settings.ai)throw new Error('off');const s=await use('sample');
- if(!s){if(!gemKey())throw new Error('no-ai');return Promise.race([gemJson(prompt),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),Math.max(ms,40000)))]);}
+ if(!s){if(!gemKey())throw new Error('no-ai');return gemJson(prompt);}
  return Promise.race([s.json(prompt,{modelTier:tier,cache:false}),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);}
 function head(b){const st=b.setting||{};return `너는 '이야기 요정'이야. 특수학교 초등학생들이 한 쪽씩 이어 만드는 그림동화책의 이야기 도우미야.
 원칙:
@@ -448,7 +453,7 @@ JSON으로만: {"looks":[{"name":"","look":""}]}`,25000);
 const settingFlow=()=>castScreen();
 const castLook=(b,name)=>{const c=((b.setting&&b.setting.cast)||[]).find(x=>x.name===name);return c?[c.look,c.trait].filter(Boolean).join(', '):'';};
 async function beginStory(){const b=S.book;b.setting.confirmed=true;b.total=b.total||S.settings.total;thinking('이야기 길을 그리고 있어요');
- b.outline=fallbackOutline(b);const pk=PACKS[b.topic.pack];
+ b.outline=fallbackOutline(b);const pk=PACKS[b.topic.pack];let fail=null;
  try{const r=await ai(`${head(b)}
 참여 학생 수: ${S.settings.students.length}명, 차례대로 한 쪽씩
 ${pk?'이 주제의 정해진 단계(이 순서를 꼭 따라): '+pk.stages.map(x=>x[0]).join(' → ')+'\n':''}${b.total}쪽 이야기의 뼈대를 만들어. 학생들이 쪽마다 문장을 골라도 이야기가 한 줄로 이어지도록 하는 길잡이야. 그림책 동화처럼 기승전결이 또렷해야 해.
@@ -469,8 +474,11 @@ ${isTale(b)?'- magic: 이 이야기의 신기한 일 한 줄(30자 이내). 주�
 - spare: 쪽마다 예비 선택지 문장 3개(그 쪽 beat 안에서, 앞 쪽 beat에 이어지게, 35자 이내 존댓말 동화체, 주인공 이름 그대로). 이야기 요정이 잠깐 쉴 때 대신 보여 줄 거야.
 JSON으로만: {"magic":"","plot":"","outline":[{"page":1,"part":"기","beat":"","must":"","cast":[],"new":[],"focus":"","choice_type":"what","spare":["","",""]}],"safety_steps":[]}`,60000,'default');
   const o=(r&&r.outline||[]);if(o.length>=b.total-1){b.outline=Array.from({length:b.total},(_,i)=>{const x=o[i]||b.outline[i];return {page:i+1,part:PARTS[x.part]?x.part:partFor(i+1,b.total),beat:clip(x.beat,40),must:clip(x.must||'',40),focus:clip(x.focus||'',12),cast:Array.isArray(x.cast)?x.cast.map(y=>clip(y,12)):[],new:Array.isArray(x.new)?x.new.map(y=>clip(y,12)):[],type:TYPES[x.choice_type]?x.choice_type:b.outline[i].type,spare:Array.isArray(x.spare)?x.spare.filter(Boolean).slice(0,4).map(y=>clip(y,70)):[]};});b.safety=(r.safety_steps||[]).map(x=>clip(x,40)).slice(0,10);b.plot=clip(r.plot,90);b.magic=isTale(b)?clip(r.magic,50):'';
-   if(b.total>=8&&b.outline.filter(x=>x.part==='전').length<2)b.outline.forEach((x,i)=>{x.part=partFor(i+1,b.total);});}}catch(e){}
- if(S.book!==b)return;fixCast(b);saveBook(b);turnScreen();}
+   if(b.total>=8&&b.outline.filter(x=>x.part==='전').length<2)b.outline.forEach((x,i)=>{x.part=partFor(i+1,b.total);});}else throw new Error('짧은 대답');}catch(e){fail=e;}
+ if(S.book!==b)return;
+ if(fail&&S.settings.ai&&AI_OK()){thinking('이야기 길을 만들지 못했어요');dialog('이야기 요정이 이야기 길을 만들지 못했어요',h('p',{},'이유: '+(AI_ERR||clip(fail.message,40))+'. 조금 뒤에 다시 해 보면 대부분 돼요. 준비한 문장으로 시작하면 주제와 잘 안 맞을 수 있어요.'),
+  [['다시 해 보기',beginStory,'pri'],['준비한 문장으로 시작',()=>{fixCast(b);saveBook(b);turnScreen();}],['처음으로',home]]);return;}
+ fixCast(b);saveBook(b);turnScreen();}
 function packStages(b){const p=PACKS[b.topic.pack];return p?p.stages:GEN;}
 const stageFor=(no,total,n)=>total<=1?0:Math.min(n-1,Math.round((no-1)*(n-1)/(total-1)));
 function fallbackOutline(b){const st=packStages(b);const ml=mustList(b);return Array.from({length:b.total},(_,i)=>({page:i+1,beat:ml.length?ml[Math.min(ml.length-1,Math.floor(i*ml.length/b.total))]:st[stageFor(i+1,b.total,st.length)][0],type:i%2?'how':'what',part:partFor(i+1,b.total),cast:[],new:[],spare:[]}));}
@@ -527,7 +535,7 @@ JSON으로만:
 {"choices":[{"label":"","sentence":"","say":"","emoji":"","symbol":"","fit":3}]}`,45000,'default');
    list=(r&&r.choices||[]).filter(x=>x&&x.sentence&&(+x.fit||3)>=2).sort((a,z)=>(+z.fit||3)-(+a.fit||3)).map(x=>({label:clip(x.label,10)||clip(x.sentence,6),sentence:clip(x.sentence,70),say:clip(x.say||x.sentence,70),emoji:clip(x.emoji,8)||guessEmoji(x.sentence),symbol:clip(x.symbol,60),ai:true}))
     .filter(x=>!c.shown.includes(x.sentence)&&!b.pages.some(p=>p.text===x.sentence||p.base===x.sentence));
-   const nw=(out.new||[]);if(nw.length&&list.length){const has=x=>nw.every(m=>x.sentence.includes(m));const good=list.filter(has);list=good.length>=n?good:good.concat(list.filter(x=>!has(x)));}}catch(e){if(S.settings.ai&&AI_OK())toast('이야기 요정이 쉬는 중이에요. 준비한 이야기로 보여 줄게요',3000);}
+   const nw=(out.new||[]);if(nw.length&&list.length){const has=x=>nw.every(m=>x.sentence.includes(m));const good=list.filter(has);list=good.length>=n?good:good.concat(list.filter(x=>!has(x)));}}catch(e){if(S.settings.ai&&AI_OK())toast('이야기 요정'+aiWhy()+': 쉬는 중이에요. 준비한 이야기로 보여 줄게요',3000);}
   if(S.book!==b||b.cur!==c)return;
   list=(list||[]);if(list.length<n)list=list.concat(fallbackChoices(b,no,c.shown.concat(list.map(x=>x.sentence))));
   c.opts=shuffle(list.slice(0,n));c.shown=c.shown.concat(c.opts.map(o=>o.sentence)).slice(-30);c.t0=Date.now();saveBook(b);}
