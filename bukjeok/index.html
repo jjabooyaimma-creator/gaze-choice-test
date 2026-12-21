@@ -108,6 +108,8 @@ body.room::before{content:"";position:fixed;inset:0;background:rgba(255,255,255,
 body.room #top{background:rgba(227,242,253,.92)}body.room main{background:transparent}
 body.finish{background:var(--bg) url(img/bg_finish.jpg) center bottom/cover no-repeat fixed}body.finish::after{display:none}
 body.topic{background:var(--bg) url(img/bg_topic.jpg) center bottom/cover no-repeat fixed}body.topic::after{display:none}
+body.story{background:var(--bg) url(img/bg_story.jpg) center bottom/cover no-repeat fixed}body.story::after{display:none}
+body.story::before{content:"";position:fixed;inset:0;background:rgba(255,255,255,.72);z-index:0;pointer-events:none}
 body.topic::before{content:"";position:fixed;inset:0;background:rgba(255,255,255,.7);z-index:0;pointer-events:none}
 body.finish::before{content:"";position:fixed;inset:0;background:rgba(255,255,255,.7);z-index:0;pointer-events:none}
 h1,h2,h3,#top .who,.cardx .lb,.page .txt,.think,.gzcal .t,.chip,button,.opt,.picked h2{font-family:var(--fd);font-weight:700}
@@ -324,7 +326,7 @@ function top(o={}){const t=$('#top');t.replaceChildren();
   const go=()=>{tm=setTimeout(()=>{tm=null;teacherMenu();},800);};const no=()=>{if(tm){clearTimeout(tm);tm=null;toast('교사 메뉴는 길게 눌러요');}};
   b.addEventListener('pointerdown',go);b.addEventListener('pointerup',no);b.addEventListener('pointerleave',()=>{if(tm){clearTimeout(tm);tm=null;}});
   b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();teacherMenu();}});t.append(b);}}
-function show(name,...kids){S.screen=name;document.body.classList.toggle('room',name==='turn'||name==='setting');document.body.classList.toggle('finish',name==='book'||name==='title');document.body.classList.toggle('topic',name==='topic');const m=$('#app');m.replaceChildren(...kids.flat(9).filter(x=>x!=null&&x!==false));window.scrollTo(0,0);}
+function show(name,...kids){S.screen=name;document.body.classList.toggle('room',name==='turn'||name==='setting');document.body.classList.toggle('finish',name==='book'||name==='title');document.body.classList.toggle('topic',name==='topic');document.body.classList.toggle('story',name==='turn');const m=$('#app');m.replaceChildren(...kids.flat(9).filter(x=>x!=null&&x!==false));window.scrollTo(0,0);}
 function thinking(t){show('think',h('div',{class:'think'},h('img',{class:'mascot',src:'img/mascot_book.png',alt:''}),h('div',{},t),h('div',{class:'dots'},h('i'),h('i'),h('i'))));}
 function dialog(title,body,btns){const o=h('div',{class:'over'});const close=()=>o.remove();
  o.append(h('div',{class:'dlg',role:'dialog','aria-modal':'true'},h('h3',{},title),body,h('div',{class:'row'},btns.map(([t,f,c])=>h('button',{class:c||'',onclick:()=>{close();f&&f();}},t)))));
