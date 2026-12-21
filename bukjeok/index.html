@@ -339,7 +339,7 @@ function dialog(title,body,btns){const o=h('div',{class:'over'});const close=()=
  document.body.append(o);o.querySelector('button')?.focus();return close;}
 
 /* ===== 처음 화면 ===== */
-function bookArt(){const d=h('div',{class:'bookart heroart'});d.append(h('img',{class:'heroimg',src:'img/hero_book.jpg',alt:'책 캐릭터와 토끼가 있는 그림'}));return d;}
+function bookArt(){const d=h('div',{class:'bookart heroart'});d.append(h('img',{class:'heroimg',src:'img/hero_book.png',alt:'책 캐릭터와 토끼가 있는 그림'}));return d;}
 function home(){stopSpeech();clearRun();S.book=null;top({});
  const going=S.books.filter(b=>!b.done),done=S.books.filter(b=>b.done);
  show('home',h('section',{class:'hero'},
