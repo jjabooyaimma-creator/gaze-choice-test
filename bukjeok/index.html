@@ -323,8 +323,8 @@ const pagesTxt=b=>b.pages.map(p=>`${p.no}쪽: ${p.text}`).join('\n')||'(아직 �
 /* ===== 화면 틀 ===== */
 let undoFn=null;
 function top(o={}){const t=$('#top');t.replaceChildren();
- t.append(h('button',{class:'ghost','aria-label':'처음 화면',onclick:()=>{stopSpeech();clearRun();home();}},'처음'));
- t.append(h('div',{class:'who'},o.title||'북적북적 이야기 만들기',o.stu?h('span',{class:'chip'},o.stu.name+' 차례'):null));
+ if(!o.home)t.append(h('button',{class:'ghost','aria-label':'처음 화면',onclick:()=>{stopSpeech();clearRun();home();}},'처음'));
+ t.append(h('div',{class:'who'},o.title!==undefined?o.title:'북적북적 이야기 만들기',o.stu?h('span',{class:'chip'},o.stu.name+' 차례'):null));
  t.append(h('button',{id:'camb',class:GZ.on?'on':'','aria-label':GZ.on?'카메라 켜짐':'카메라 켜기',onclick:()=>camButton()},GZ.on?'📷 켜짐':'📷 켜기'));
  undoFn=o.undo||null;
  if(o.undo)t.append(h('button',{id:'undo',onclick:()=>{stopSpeech();clearRun();o.undo();}},'↩ 되돌리기'));
@@ -340,7 +340,7 @@ function dialog(title,body,btns){const o=h('div',{class:'over'});const close=()=
 
 /* ===== 처음 화면 ===== */
 function bookArt(){const d=h('div',{class:'bookart heroart'});d.append(h('img',{class:'heroimg',src:'img/hero_book.png',alt:'책 캐릭터와 토끼가 있는 그림'}));return d;}
-function home(){stopSpeech();clearRun();S.book=null;top({});
+function home(){stopSpeech();clearRun();S.book=null;top({title:'',home:true});
  const going=S.books.filter(b=>!b.done),done=S.books.filter(b=>b.done);
  show('home',h('section',{class:'hero'},
   h('div',{class:'stack'},h('h1',{},'북적북적 이야기 만들기'),
