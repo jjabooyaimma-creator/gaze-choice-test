@@ -188,15 +188,15 @@ const AI_OK=()=>!!window.claude||!!gemKey();
 const GEM_MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash','gemini-flash-latest']; /* 3.8-flash는 20초 넘게 걸리고 무료 사용량이 작아 뒤로 */ /* 빠른 모델부터, 바쁘거나 안 되면 다음 모델 */
 let AI_ERR='';
 const aiWhy=()=>AI_ERR?' ('+AI_ERR+')':'';
-async function gemJson(prompt,tier){const key=gemKey();const models=GEM_MODELS;if(!key){AI_ERR='키 없음';throw new Error('no-ai');}let last=null;
- for(const m of models){for(let a=0;a<2;a++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),35000);
+async function gemJson(prompt,tier){const key=gemKey();const models=tier==='outline'?['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-flash-latest']:GEM_MODELS; /* 이야기 길은 한 번만 만드니 더 좋은 모델부터 */if(!key){AI_ERR='키 없음';throw new Error('no-ai');}let last=null;
+ for(const m of models){for(let a=0;a<2;a++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),m==='gemini-3.8-flash'?50000:35000);
   try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt+'\n\n답은 JSON 하나만 써.'}]}],generationConfig:{responseMimeType:'application/json',temperature:0.9}})});
    if(!r.ok){const e=new Error('gemini '+r.status);e.status=r.status;throw e;}
    const d=await r.json();const t=((d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[]).filter(x=>!x.thought).map(x=>x.text||'').join('').trim().replace(/^```(?:json)?\s*|\s*```$/g,'');
    const j=JSON.parse(t);AI_ERR='';return j;}
   catch(e){last=e;AI_ERR=e.status===429?'무료 사용량을 넘었어요':e.status===400||e.status===403?'키가 맞지 않아요':e.status===503?'Gemini가 바빠요':e.name==='AbortError'?'대답이 너무 늦어요':e instanceof SyntaxError?'대답 모양이 이상해요':'연결 오류';
-   if(e.status===400||e.status===403)throw e;if(e.status===503&&a===0){await new Promise(r=>setTimeout(r,1500));continue;}break;}
+   if(e.status===400||e.status===403)throw e;if(e.status===503&&a===0&&m!=='gemini-3.8-flash'){await new Promise(r=>setTimeout(r,1500));continue;}break;}
   finally{clearTimeout(tm);}}}
  throw last||new Error('gemini');}
 async function ai(prompt,ms=30000,tier='quick'){if(!S.settings.ai)throw new Error('off');const s=await use('sample');
@@ -228,7 +228,7 @@ function stripLooks(b,text){const cast=((b.setting&&b.setting.cast)||[]);if(!cas
  const tk=String(text).split(' ');const names=cast.map(c=>c.name).filter(Boolean);
  for(let i=0;i<tk.length;i++){if(!names.some(n=>tk[i].startsWith(n)))continue;let j=i-1;while(j>=0&&i-j<=7&&desc(tk[j]))j--;
   if(i-1-j>=1){tk.splice(j+1,i-1-j);i=j+1;}}
- return tk.join(' ').replace(/^\s+/,'');}
+ return tk.filter((w,i)=>i===0||w!==tk[i-1]).join(' ').replace(/^\s+/,'');}
 /* 정한 등장인물이 모두 나오도록: 비어 있는 인물을 앞쪽 2/3 쪽에 한 명씩 등장시키고, 등장한 뒤로는 함께 있게 */
 function fixCast(b){const names=castNames(b);if(!names.length||!b.outline.length)return;const T=b.outline.length;
  const heroAll=b.setting.hero==='__all';const hero=heroAll?null:b.setting.name;
@@ -469,7 +469,9 @@ async function beginStory(){const b=S.book;b.setting.confirmed=true;b.total=b.to
 ${pk?'이 주제의 정해진 단계(이 순서를 꼭 따라): '+pk.stages.map(x=>x[0]).join(' → ')+'\n':''}${b.total}쪽 이야기의 뼈대를 만들어. 학생들이 쪽마다 문장을 골라도 이야기가 한 줄로 이어지도록 하는 길잡이야. 그림책 동화처럼 기승전결이 또렷해야 해.
 ${isTale(b)?'- magic: 이 이야기의 신기한 일 한 줄(30자 이내). 주제와 꼭 이어지게. 예시를 그대로 쓰지 말고 이 주제에 맞게 새로 지어(예시 느낌만: 말하는 우산이 길을 알려 줘요 / 고맙다고 말하면 씨앗이 쑥쑥 자라요 / 밤마다 교실 인형이 일기를 써요). 무섭지 않게.\n':''}- plot: 처음부터 끝까지 한 줄 줄거리(60자 이내). 기승전결이 드러나게.
 - outline: 쪽마다 part(기/승/전/결), beat(이 쪽에서 일어날 일의 방향, 25자 이내), must(이 쪽에서 학생이 무엇을 고르든 꼭 일어나야 하는 일 한 가지, 20자 이내. 예: 사진을 상자에 넣음. 없으면 ""). 앞 쪽 beat 다음에 바로 일어나는 일이어야 해(시간 순서, 원인→결과).
-  · 결말에서 해결하거나 모으는 것은 앞 쪽의 must로 실제로 일어난 일이어야 해(예: '상자를 가득 채움'이면 앞에서 추억을 넣는 must가 여러 번 있어야 함).
+  · 결말에서 해결하거나 모으는 것은 앞 쪽의 must로 실제로 일어난 일이어야 해. 단, 같은 일(예: N번째 선물 담기)을 3쪽 넘게 되풀이하지 마. 쪽마다 새로운 일이 일어나야 해.
+  · 주제의 바람은 끝에서 꼭 이루어져야 해(예: 깜짝 선물이면 누구에게 줄지 앞에서 정하고, 결에서 그 사람에게 건네며 깜짝 놀라는 장면). 한 번 이룬 일은 다시 하지 마.
+  · 장소가 바뀌는 쪽은 beat에 '○○로 가요'처럼 이동을 적어.
   · 기(약 1~2쪽): 주인공·장소 소개, ${isTale(b)?'신기한 일이 처음 일어나며 ':''}주제와 관련된 일이 시작됨. 바라는 것(목표)이 생김
   · 승(가운데 앞부분): 목표를 향해 작은 일들이 차례로 일어나고, 친구들이 한 명씩 등장해 함께함
   · 전(가운데 뒷부분, 3쪽쯤, 12쪽 책이면 8~10쪽): 작은 어려움이나 뜻밖의 일이 생기고, 바로 풀리지 않아 친구들이 한 명씩 잘하는 것으로 조금씩 풀어 감(무섭거나 다치지 않게, 위험한 행동 없이)
@@ -482,7 +484,7 @@ ${isTale(b)?'- magic: 이 이야기의 신기한 일 한 줄(30자 이내). 주�
 - 안전·생활 주제면 safety_steps에 바른 순서를 적고 beat가 그 순서를 그대로 따르게 해.
 - 꼭 넣을 내용·장면이 있으면 그 순서대로 beat에 골고루 나눠 넣어.
 - spare: 쪽마다 예비 선택지 문장 3개(그 쪽 beat 안에서, 앞 쪽 beat에 이어지게, 35자 이내 존댓말 동화체, 주인공 이름 그대로). 이야기 요정이 잠깐 쉴 때 대신 보여 줄 거야.
-JSON으로만: {"magic":"","plot":"","outline":[{"page":1,"part":"기","beat":"","must":"","cast":[],"new":[],"focus":"","choice_type":"what","spare":["","",""]}],"safety_steps":[]}`,60000,'default');
+JSON으로만: {"magic":"","plot":"","outline":[{"page":1,"part":"기","beat":"","must":"","cast":[],"new":[],"focus":"","choice_type":"what","spare":["","",""]}],"safety_steps":[]}`,60000,'outline');
   const o=(r&&r.outline||[]);if(o.length>=b.total-1){b.outline=Array.from({length:b.total},(_,i)=>{const x=o[i]||b.outline[i];return {page:i+1,part:PARTS[x.part]?x.part:partFor(i+1,b.total),beat:clip(x.beat,40),must:clip(x.must||'',40),focus:clip(x.focus||'',12),cast:Array.isArray(x.cast)?x.cast.map(y=>clip(y,12)):[],new:Array.isArray(x.new)?x.new.map(y=>clip(y,12)):[],type:TYPES[x.choice_type]?x.choice_type:b.outline[i].type,spare:Array.isArray(x.spare)?x.spare.filter(Boolean).slice(0,4).map(y=>clip(y,70)):[]};});b.safety=(r.safety_steps||[]).map(x=>clip(x,40)).slice(0,10);b.plot=clip(r.plot,90);b.magic=isTale(b)?clip(r.magic,50):'';
    if(b.total>=8&&b.outline.filter(x=>x.part==='전').length<2)b.outline.forEach((x,i)=>{x.part=partFor(i+1,b.total);});}else throw new Error('짧은 대답');}catch(e){fail=e;}
  if(S.book!==b)return;
@@ -584,6 +586,7 @@ const POLISH_RULES=`다듬기 규칙:
 - 시간: 필요할 때만 이음말(그때, 그러자, 그래서, 얼마 뒤, 다음 날 아침 등)을 넣어. 바로 이어지는 일이면 이음말 없이 시작해. 앞 쪽들에서 이미 쓴 이음말은 다시 쓰지 마('잠시 뒤'를 쪽마다 쓰는 것 금지). 시간이 흐르면 분명히 알려 주고, 거꾸로 가지 않게.
 - 부르는 말: 인물은 이름(또는 처음 정한 짧은 호칭)으로만 불러. 생김새(모자·옷·색깔)와 성격 꾸밈말(부드러운, 순진한 등)은 그림이 보여 주니 글에 쓰지 마. 첫 쪽에서 한 번만 짧게 소개할 수 있어.
 - 장소 이름을 쪽마다 되풀이하지 마. 장소가 그대로면 장소를 다시 말하지 않아도 돼.
+- 앞 쪽들에서 쓴 꾸밈 표현(예: '따뜻한 뒤집개로', '반짝반짝')과 문장 모양을 되풀이하지 말고 새 말로 써.
 - 시점: 처음부터 끝까지 이야기꾼이 주인공을 따라가며 말해(3인칭). '나는', 반말, 갑자기 다른 인물 눈으로 보기 금지.
 - 인물: 처음 나오는 인물은 누구인지 짧게 소개해(예: "친구 콩콩이가 다가왔어요."). 이미 나온 인물을 다시 소개하지 말고, 함께 있던 인물이 말없이 사라지지 않게. 아직 안 나온 인물이 갑자기 함께 있는 것처럼 쓰지 마.
 - 장소: '이야기 상태'의 장소에서 이어 가. 장소가 바뀌면 이동하는 모습을 꼭 보여 줘(예: "둘은 운동장으로 나갔어요."). 이동 없이 앞 장소로 돌아가지 마.
