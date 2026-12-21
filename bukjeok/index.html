@@ -323,8 +323,8 @@ const pagesTxt=b=>b.pages.map(p=>`${p.no}쪽: ${p.text}`).join('\n')||'(아직 �
 /* ===== 화면 틀 ===== */
 let undoFn=null;
 function top(o={}){const t=$('#top');t.replaceChildren();
- t.append(h('button',{class:'ghost','aria-label':'처음 화면',onclick:()=>{stopSpeech();clearRun();home();}},'처음'));
- t.append(h('div',{class:'who'},o.title||'북적북적 이야기 만들기',o.stu?h('span',{class:'chip'},o.stu.name+' 차례'):null));
+ if(!o.home)t.append(h('button',{class:'ghost','aria-label':'처음 화면',onclick:()=>{stopSpeech();clearRun();home();}},'처음'));
+ t.append(h('div',{class:'who'},o.title!==undefined?o.title:'북적북적 이야기 만들기',o.stu?h('span',{class:'chip'},o.stu.name+' 차례'):null));
  t.append(h('button',{id:'camb',class:GZ.on?'on':'','aria-label':GZ.on?'카메라 켜짐':'카메라 켜기',onclick:()=>camButton()},GZ.on?'📷 켜짐':'📷 켜기'));
  undoFn=o.undo||null;
  if(o.undo)t.append(h('button',{id:'undo',onclick:()=>{stopSpeech();clearRun();o.undo();}},'↩ 되돌리기'));
@@ -340,10 +340,10 @@ function dialog(title,body,btns){const o=h('div',{class:'over'});const close=()=
 
 /* ===== 처음 화면 ===== */
 function bookArt(){const d=h('div',{class:'bookart heroart'});d.append(h('img',{class:'heroimg',src:'img/hero_book.png',alt:'책 캐릭터와 토끼가 있는 그림'}));return d;}
-function home(){stopSpeech();clearRun();S.book=null;top({});
+function home(){stopSpeech();clearRun();S.book=null;top({title:'',home:true});
  const going=S.books.filter(b=>!b.done),done=S.books.filter(b=>b.done);
  show('home',h('section',{class:'hero'},
-  h('div',{class:'stack'},h('h1',{},'우리가 고르는 이야기'),
+  h('div',{class:'stack'},h('h1',{},'북적북적 이야기 만들기'),
    h('p',{style:'font-size:20px;margin:0'},'친구가 만든 장면을 이어받아, 내가 고른 문장으로 다음 쪽을 만들어요. 그림은 나중에 그림 단계에서 그려요.'),
    h('div',{class:'row'},h('button',{class:'pri big',onclick:startBook},'새 이야기 시작'),h('button',{class:'big',onclick:teacherSettings},'교사 설정')),
    h('div',{class:'row'},!AI_OK()?h('button',{class:'ghost',onclick:()=>{teacherSettings();setTimeout(()=>document.getElementById('gempanel')?.scrollIntoView({block:'start'}),50);}},'이야기 요정(AI) 연결하기'):null,h('span',{class:'note'},!AI_OK()?'이 기기에서는 이야기 요정(AI)이 아직 연결되지 않았어요':S.settings.ai?'이야기 요정(AI) 켜짐':'이야기 요정(AI) 꺼짐: 준비한 문장으로 진행'))),
