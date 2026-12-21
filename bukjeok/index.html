@@ -185,10 +185,10 @@ async function sayList(arr,rate){const my=++speakTok;try{TTS&&TTS.stop();}catch(
 const GEMK='bukjeok_gemini_key';
 const gemKey=()=>{try{return localStorage.getItem(GEMK)||'';}catch(e){return '';}};
 const AI_OK=()=>!!window.claude||!!gemKey();
-const GEM_MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash','gemini-flash-latest']; /* 빠른 모델부터, 바쁘거나 안 되면 다음 모델 */
+const GEM_MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash','gemini-flash-latest']; /* 3.8-flash는 20초 넘게 걸리고 무료 사용량이 작아 뒤로 */ /* 빠른 모델부터, 바쁘거나 안 되면 다음 모델 */
 let AI_ERR='';
 const aiWhy=()=>AI_ERR?' ('+AI_ERR+')':'';
-async function gemJson(prompt,tier){const key=gemKey();const models=tier==='quick'?GEM_MODELS:['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-flash-latest'];if(!key){AI_ERR='키 없음';throw new Error('no-ai');}let last=null;
+async function gemJson(prompt,tier){const key=gemKey();const models=GEM_MODELS;if(!key){AI_ERR='키 없음';throw new Error('no-ai');}let last=null;
  for(const m of models){for(let a=0;a<2;a++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),35000);
   try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt+'\n\n답은 JSON 하나만 써.'}]}],generationConfig:{responseMimeType:'application/json',temperature:0.9}})});
@@ -219,6 +219,16 @@ const isTale=b=>((b.topic&&b.topic.mode)||'tale')==='tale';
 const PARTS={'기':'기(시작)','승':'승(펼쳐짐)','전':'전(어려움·뜻밖의 일)','결':'결(해결·마무리)'};
 const partFor=(no,total)=>{const r=(no-1)/Math.max(1,total);return r<.17?'기':r<.5?'승':r<.84?'전':'결';};
 const castNames=b=>((b.setting&&b.setting.cast)||[]).map(c=>c.name).filter(Boolean);
+/* 인물 이름 앞에 쪽마다 붙는 생김새 꾸밈말(노란 빵모자를 쓴, 부드러운…)을 둘째 쪽부터 덜어 냄 */
+function stripLooks(b,text){const cast=((b.setting&&b.setting.cast)||[]);if(!cast.length||!b.pages.length)return text;
+ const src=cast.map(c=>[c.intro,c.look,c.trait].filter(Boolean).join(' ')).join(' ');const words=new Set(src.split(/\s+/).filter(Boolean));
+ const WEAR=/^(쓴|쓰고|두른|두르고|입은|입고|맨|매고|신은|신고|낀|끼고|단|달고|든|들고)$/;
+ const desc=w=>{const x=w.replace(/[,.]$/,'');if(words.has(x)||WEAR.test(x))return true;const st=x.replace(/(을|를|의)$/,'');if(st!==x&&st.length>=2&&src.includes(st))return true;
+  if(/(한|운|은|고|인)$/.test(x)&&x.length>=2&&src.includes(x.slice(0,2)))return true;return false;};
+ const tk=String(text).split(' ');const names=cast.map(c=>c.name).filter(Boolean);
+ for(let i=0;i<tk.length;i++){if(!names.some(n=>tk[i].startsWith(n)))continue;let j=i-1;while(j>=0&&i-j<=7&&desc(tk[j]))j--;
+  if(i-1-j>=1){tk.splice(j+1,i-1-j);i=j+1;}}
+ return tk.join(' ').replace(/^\s+/,'');}
 /* 정한 등장인물이 모두 나오도록: 비어 있는 인물을 앞쪽 2/3 쪽에 한 명씩 등장시키고, 등장한 뒤로는 함께 있게 */
 function fixCast(b){const names=castNames(b);if(!names.length||!b.outline.length)return;const T=b.outline.length;
  const heroAll=b.setting.hero==='__all';const hero=heroAll?null:b.setting.name;
@@ -525,7 +535,7 @@ ${c.shown.length?'이미 보여 준 문장(겹치지 않게): '+c.shown.join(' /
 - 이야기 상태의 시간·장소·함께 있는 인물과 맞아야 해. 아직 등장하지 않은 인물이 이미 있던 것처럼 쓰지 마.
 - 선택지는 학생이 고를 '핵심 한 문장'이야. 고른 뒤에 앞뒤가 이어지도록 따로 다듬어 줄 거니, 이음말 없이 핵심 행동만 또렷하게.
 문장 규칙:
-- sentence: 한 문장 25자 안팎, 길어도 두 문장 35자 이내. 존댓말 동화체(~했어요). 주인공 이름은 설정 그대로.
+- sentence: 한 문장 25자 안팎, 길어도 두 문장 35자 이내. 존댓말 동화체(~했어요). 주인공 이름은 설정 그대로. 인물은 이름으로만 부르고 생김새·옷·꾸밈말(노란 모자를 쓴, 부드러운 등)은 넣지 마. 앞 쪽들과 같은 이음말로 시작하지 마.
 - label: 그림 카드에 붙일 2~6글자(행동이 드러나게).
 - say: 읽어 줄 말. ${s.level==='a'?'sentence 그대로':s.level==='b'?'10자 안팎':'5어절 이내의 아주 짧은 말'}.
 - emoji: 그림 상징 대신 쓸 이모지 1개(선택지마다 서로 다르게${s.level==='c'?', 색·모양이 크게 다른 것으로':''}).
@@ -533,7 +543,7 @@ ${c.shown.length?'이미 보여 준 문장(겹치지 않게): '+c.shown.join(' /
 - fit: 스스로 점검한 점수. 3=앞 쪽·이번 흐름·주제에 꼭 맞음, 2=조금 어색함, 1=벗어남.
 JSON으로만:
 {"choices":[{"label":"","sentence":"","say":"","emoji":"","symbol":"","fit":3}]}`,45000,'default');
-   list=(r&&r.choices||[]).filter(x=>x&&x.sentence&&(+x.fit||3)>=2).sort((a,z)=>(+z.fit||3)-(+a.fit||3)).map(x=>({label:clip(x.label,10)||clip(x.sentence,6),sentence:clip(x.sentence,70),say:clip(x.say||x.sentence,70),emoji:clip(x.emoji,8)||guessEmoji(x.sentence),symbol:clip(x.symbol,60),ai:true}))
+   list=(r&&r.choices||[]).filter(x=>x&&x.sentence&&(+x.fit||3)>=2).map(x=>({...x,sentence:stripLooks(b,x.sentence)})).sort((a,z)=>(+z.fit||3)-(+a.fit||3)).map(x=>({label:clip(x.label,10)||clip(x.sentence,6),sentence:clip(x.sentence,70),say:clip(x.say||x.sentence,70),emoji:clip(x.emoji,8)||guessEmoji(x.sentence),symbol:clip(x.symbol,60),ai:true}))
     .filter(x=>!c.shown.includes(x.sentence)&&!b.pages.some(p=>p.text===x.sentence||p.base===x.sentence));
    const nw=(out.new||[]);if(nw.length&&list.length){const has=x=>nw.every(m=>x.sentence.includes(m));const good=list.filter(has);list=good.length>=n?good:good.concat(list.filter(x=>!has(x)));}}catch(e){if(S.settings.ai&&AI_OK())toast('이야기 요정'+aiWhy()+': 쉬는 중이에요. 준비한 이야기로 보여 줄게요',3000);}
   if(S.book!==b||b.cur!==c)return;
@@ -592,6 +602,7 @@ ${POLISH_RULES}
 - state: 이 쪽이 끝났을 때의 이야기 상태. time(언제), place(어디), present(지금 함께 있는 인물 이름들), met(지금까지 등장한 인물 이름들).
 JSON으로만: {"text":"","state":{"time":"","place":"","present":[],"met":[]}}`,30000,'default');
  let text=clip(r&&r.text,140).trim();if(!text)throw new Error('empty');
+ text=stripLooks(b,text);
  {const CONN=/^(잠시 뒤|그때|그러자|그래서|얼마 뒤|조금 뒤|그 뒤|그다음|그런데|마침내|드디어)[,，]?\s*/;const m=text.match(CONN);
   if(m&&b.pages.slice(-3).some(p=>String(p.text).trim().startsWith(m[1])))text=text.slice(m[0].length).trim();}
  if(text.length>80&&!short){try{return await polish(b,pick,no,text);}catch(e){}}
