@@ -150,7 +150,7 @@ body{font-size:20px}.note{font-size:19px}.prev{font-size:21px}.tag{font-size:18p
 /* 시작 화면 */
 .hero{gap:18px;min-height:0;margin-top:0}main{padding-bottom:40px}
 .hero h1{font-size:clamp(40px,5.6vw,56px);line-height:1.05}.hero p{margin:0}.hero .stack{gap:10px}.hero .row{gap:10px}
-.heroimg{width:100%;aspect-ratio:4/3;object-fit:contain;display:block;filter:drop-shadow(0 6px 0 rgba(144,202,249,.35))}
+.heroimg{width:100%;height:100%;aspect-ratio:4/3;object-fit:contain;display:block;background:transparent}.bookart.heroart{background:transparent;aspect-ratio:auto;overflow:visible}
 .mascot{display:block;margin:0 auto;width:min(220px,36vw);aspect-ratio:1;object-fit:contain}
 .think .mascot{width:min(240px,40vw)}
 @media(prefers-reduced-motion:no-preference){.think .mascot{animation:bob 1.4s ease-in-out infinite alternate}}
@@ -339,14 +339,7 @@ function dialog(title,body,btns){const o=h('div',{class:'over'});const close=()=
  document.body.append(o);o.querySelector('button')?.focus();return close;}
 
 /* ===== 처음 화면 ===== */
-function bookArt(){const svg=`<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="펼친 책과 고르는 카드">
-<rect width="400" height="300" fill="#90CAF9"/><circle cx="330" cy="60" r="34" fill="#FFC93C"/><circle cx="60" cy="250" r="90" fill="#2196F3"/>
-<path d="M60 90 Q130 70 200 95 Q270 70 340 90 L340 240 Q270 222 200 246 Q130 222 60 240Z" fill="#fff"/><path d="M200 95 L200 246" stroke="#BBDEFB" stroke-width="4"/>
-<g fill="#0D47A1"><rect x="88" y="118" width="84" height="12" rx="6"/><rect x="88" y="142" width="64" height="12" rx="6"/></g>
-<g fill="#2196F3"><rect x="88" y="166" width="78" height="12" rx="6"/><rect x="88" y="190" width="50" height="12" rx="6"/></g>
-<g><rect x="222" y="118" width="48" height="58" rx="10" fill="#FFC93C"/><rect x="280" y="118" width="48" height="58" rx="10" fill="#E3F2FD" stroke="#2196F3" stroke-width="3"/>
-<circle cx="246" cy="140" r="11" fill="#0D47A1"/><path d="M296 150 l8 -16 l8 16z" fill="#0D47A1"/><rect x="222" y="188" width="106" height="12" rx="6" fill="#BBDEFB"/></g></svg>`;
- const d=h('div',{class:'bookart'});d.innerHTML=svg;return d;}
+function bookArt(){const d=h('div',{class:'bookart heroart'});d.append(h('img',{class:'heroimg',src:'img/hero_book.jpg',alt:'책 캐릭터와 토끼가 있는 그림'}));return d;}
 function home(){stopSpeech();clearRun();S.book=null;top({});
  const going=S.books.filter(b=>!b.done),done=S.books.filter(b=>b.done);
  show('home',h('section',{class:'hero'},
