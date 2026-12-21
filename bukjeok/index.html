@@ -214,7 +214,7 @@ ${isTale(b)?`- 상상 동화야: 주제와 이어지는 신기한 일(말하는 
 - 이야기는 기승전결로 흘러가: 기(인물·장소 소개, 일이 시작됨) → 승(일이 커지고 친구들이 하나씩 함께함) → 전(작은 어려움이나 뜻밖의 일, 무섭지 않게) → 결(친구들이 잘하는 것을 모아 해결하고 따뜻하게 끝남).
 - 앞에서 고른 인물·물건·장소를 다시 써서 이야기가 이어지게 해.
 책 정보: 주제 ${b.topic.text} / 배우거나 느꼈으면 하는 것 ${b.topic.goal||'(없음)'} / 전체 ${b.total}쪽${b.topic.must?'\n꼭 넣을 내용·장면(이 순서로 이야기에 들어가게): '+mustList(b).join(' → '):''}${b.topic.extra?'\n나왔으면 하는 장소·인물·물건: '+b.topic.extra:''}${b.topic.avoid?'\n빼야 할 내용(절대 넣지 마): '+b.topic.avoid:''}
-${b.plot?'이야기 줄기: '+b.plot+'\n':''}${b.magic?'신기한 일: '+b.magic+'\n':''}${st.cast&&st.cast.length?`등장인물 ${st.cast.length}명(모두 이야기에 꼭 나와야 해. 이름 그대로 써, 처음 나올 때 소개하고 등장): ${st.cast.map(c=>`${c.name}(${(c.intro||'').replace(/[.。\s]+$/,'')}${c.look?'; 생김새 '+c.look:''}${c.trait?'; 그림 특징 '+c.trait:''})`).join(' / ')}\n주인공: ${st.hero==='__all'?'모두(함께 나오는 이야기, 한 사람만 돋보이지 않게 고루)':st.name} / 시작 장소 ${st.place||'(아직)'}`:`이야기 설정: 주인공 ${st.name||'(아직)'}(${st.kind||'?'}${st.look?', 생김새: '+st.look:''}) / 시작 장소 ${st.place||'(아직)'} / 친구 ${(st.friends||[]).join(', ')||'없음'}(친구는 처음 나올 때 소개하고 나서 등장)`}${b.state?'\n'+stateTxt(b):''}`;}
+${b.plot?'이야기 줄기: '+b.plot+'\n':''}${b.goal?'주인공의 바람(끝에서 이루어짐): '+b.goal+'\n':''}${b.magic?'신기한 일: '+b.magic+'\n':''}${st.cast&&st.cast.length?`등장인물 ${st.cast.length}명(모두 이야기에 꼭 나와야 해. 이름 그대로 써, 처음 나올 때 소개하고 등장): ${st.cast.map(c=>`${c.name}(${(c.intro||'').replace(/[.。\s]+$/,'')}${c.look?'; 생김새 '+c.look:''}${c.trait?'; 그림 특징 '+c.trait:''})`).join(' / ')}\n주인공: ${st.hero==='__all'?'모두(함께 나오는 이야기, 한 사람만 돋보이지 않게 고루)':st.name} / 시작 장소 ${st.place||'(아직)'}`:`이야기 설정: 주인공 ${st.name||'(아직)'}(${st.kind||'?'}${st.look?', 생김새: '+st.look:''}) / 시작 장소 ${st.place||'(아직)'} / 친구 ${(st.friends||[]).join(', ')||'없음'}(친구는 처음 나올 때 소개하고 나서 등장)`}${b.state?'\n'+stateTxt(b):''}`;}
 const isTale=b=>((b.topic&&b.topic.mode)||'tale')==='tale';
 const PARTS={'기':'기(시작)','승':'승(펼쳐짐)','전':'전(어려움·뜻밖의 일)','결':'결(해결·마무리)'};
 const partFor=(no,total)=>{const r=(no-1)/Math.max(1,total);return r<.17?'기':r<.5?'승':r<.84?'전':'결';};
@@ -468,10 +468,13 @@ async function beginStory(){const b=S.book;b.setting.confirmed=true;b.total=b.to
 참여 학생 수: ${S.settings.students.length}명, 차례대로 한 쪽씩
 ${pk?'이 주제의 정해진 단계(이 순서를 꼭 따라): '+pk.stages.map(x=>x[0]).join(' → ')+'\n':''}${b.total}쪽 이야기의 뼈대를 만들어. 학생들이 쪽마다 문장을 골라도 이야기가 한 줄로 이어지도록 하는 길잡이야. 그림책 동화처럼 기승전결이 또렷해야 해.
 ${isTale(b)?'- magic: 이 이야기의 신기한 일 한 줄(30자 이내). 주제와 꼭 이어지게. 예시를 그대로 쓰지 말고 이 주제에 맞게 새로 지어(예시 느낌만: 말하는 우산이 길을 알려 줘요 / 고맙다고 말하면 씨앗이 쑥쑥 자라요 / 밤마다 교실 인형이 일기를 써요). 무섭지 않게.\n':''}- plot: 처음부터 끝까지 한 줄 줄거리(60자 이내). 기승전결이 드러나게.
+- goal: 주인공이 이 이야기에서 이루고 싶은 바람 한 줄(25자 이내, 주제에 꼭 맞게, 누구에게·무엇을 분명히. 예: 깜짝 선물이면 '산타 할아버지께 깜짝 선물 드리기'). 기에서 바람이 생기고, 결(마지막 2쪽)에서 꼭 이루어져.
 - outline: 쪽마다 part(기/승/전/결), beat(이 쪽에서 일어날 일의 방향, 25자 이내), must(이 쪽에서 학생이 무엇을 고르든 꼭 일어나야 하는 일 한 가지, 20자 이내. 예: 사진을 상자에 넣음. 없으면 ""). 앞 쪽 beat 다음에 바로 일어나는 일이어야 해(시간 순서, 원인→결과).
   · 결말에서 해결하거나 모으는 것은 앞 쪽의 must로 실제로 일어난 일이어야 해. 단, 같은 일(예: N번째 선물 담기)을 3쪽 넘게 되풀이하지 마. 쪽마다 새로운 일이 일어나야 해.
   · 주제의 바람은 끝에서 꼭 이루어져야 해(예: 깜짝 선물이면 누구에게 줄지 앞에서 정하고, 결에서 그 사람에게 건네며 깜짝 놀라는 장면). 한 번 이룬 일은 다시 하지 마.
   · 장소가 바뀌는 쪽은 beat에 '○○로 가요'처럼 이동을 적어.
+  · 정한 등장인물 말고 '첫 번째 친구'처럼 번호로 된 인물을 만들지 마. 조연(선생님, 가족, 산타 할아버지 등)은 한두 명까지, 처음 나오는 쪽 beat에 누구인지 적어.
+  · 마지막 2쪽 beat에는 goal이 이루어지는 장면을 분명히 적어.
   · 기(약 1~2쪽): 주인공·장소 소개, ${isTale(b)?'신기한 일이 처음 일어나며 ':''}주제와 관련된 일이 시작됨. 바라는 것(목표)이 생김
   · 승(가운데 앞부분): 목표를 향해 작은 일들이 차례로 일어나고, 친구들이 한 명씩 등장해 함께함
   · 전(가운데 뒷부분, 3쪽쯤, 12쪽 책이면 8~10쪽): 작은 어려움이나 뜻밖의 일이 생기고, 바로 풀리지 않아 친구들이 한 명씩 잘하는 것으로 조금씩 풀어 감(무섭거나 다치지 않게, 위험한 행동 없이)
@@ -484,8 +487,8 @@ ${isTale(b)?'- magic: 이 이야기의 신기한 일 한 줄(30자 이내). 주�
 - 안전·생활 주제면 safety_steps에 바른 순서를 적고 beat가 그 순서를 그대로 따르게 해.
 - 꼭 넣을 내용·장면이 있으면 그 순서대로 beat에 골고루 나눠 넣어.
 - spare: 쪽마다 예비 선택지 문장 3개(그 쪽 beat 안에서, 앞 쪽 beat에 이어지게, 35자 이내 존댓말 동화체, 주인공 이름 그대로). 이야기 요정이 잠깐 쉴 때 대신 보여 줄 거야.
-JSON으로만: {"magic":"","plot":"","outline":[{"page":1,"part":"기","beat":"","must":"","cast":[],"new":[],"focus":"","choice_type":"what","spare":["","",""]}],"safety_steps":[]}`,60000,'outline');
-  const o=(r&&r.outline||[]);if(o.length>=b.total-1){b.outline=Array.from({length:b.total},(_,i)=>{const x=o[i]||b.outline[i];return {page:i+1,part:PARTS[x.part]?x.part:partFor(i+1,b.total),beat:clip(x.beat,40),must:clip(x.must||'',40),focus:clip(x.focus||'',12),cast:Array.isArray(x.cast)?x.cast.map(y=>clip(y,12)):[],new:Array.isArray(x.new)?x.new.map(y=>clip(y,12)):[],type:TYPES[x.choice_type]?x.choice_type:b.outline[i].type,spare:Array.isArray(x.spare)?x.spare.filter(Boolean).slice(0,4).map(y=>clip(y,70)):[]};});b.safety=(r.safety_steps||[]).map(x=>clip(x,40)).slice(0,10);b.plot=clip(r.plot,90);b.magic=isTale(b)?clip(r.magic,50):'';
+JSON으로만: {"magic":"","plot":"","goal":"","outline":[{"page":1,"part":"기","beat":"","must":"","cast":[],"new":[],"focus":"","choice_type":"what","spare":["","",""]}],"safety_steps":[]}`,60000,'outline');
+  const o=(r&&r.outline||[]);if(o.length>=b.total-1){b.outline=Array.from({length:b.total},(_,i)=>{const x=o[i]||b.outline[i];return {page:i+1,part:PARTS[x.part]?x.part:partFor(i+1,b.total),beat:clip(x.beat,40),must:clip(x.must||'',40),focus:clip(x.focus||'',12),cast:Array.isArray(x.cast)?x.cast.map(y=>clip(y,12)):[],new:Array.isArray(x.new)?x.new.map(y=>clip(y,12)):[],type:TYPES[x.choice_type]?x.choice_type:b.outline[i].type,spare:Array.isArray(x.spare)?x.spare.filter(Boolean).slice(0,4).map(y=>clip(y,70)):[]};});b.safety=(r.safety_steps||[]).map(x=>clip(x,40)).slice(0,10);b.plot=clip(r.plot,90);b.goal=clip(r.goal||'',40);b.magic=isTale(b)?clip(r.magic,50):'';
    if(b.total>=8&&b.outline.filter(x=>x.part==='전').length<2)b.outline.forEach((x,i)=>{x.part=partFor(i+1,b.total);});}else throw new Error('짧은 대답');}catch(e){fail=e;}
  if(S.book!==b)return;
  if(fail&&S.settings.ai&&AI_OK()){thinking('이야기 길을 만들지 못했어요');dialog('이야기 요정이 이야기 길을 만들지 못했어요',h('p',{},'이유: '+(AI_ERR||clip(fail.message,40))+'. 조금 뒤에 다시 해 보면 대부분 돼요. 준비한 문장으로 시작하면 주제와 잘 안 맞을 수 있어요.'),
