@@ -234,7 +234,7 @@ function stripLooks(b,text){const cast=((b.setting&&b.setting.cast)||[]);if(!cas
  const tk=String(text).split(' ');const names=cast.map(c=>c.name).filter(Boolean);
  for(let i=0;i<tk.length;i++){const nm=names.find(n=>tk[i].startsWith(n));if(!nm)continue;
   let j=i-1;let bridge=false;while(j>=0&&i-j<=14){if(desc(tk[j])){j--;continue;}
-   /* '지도를 잘 보는'처럼 소개 말 끝의 꾸밈 낱말 하나는 이어서 봄 */if(!bridge&&j===i-1&&/(는|한|은|던)$/.test(tk[j])&&j>0&&desc(tk[j-1])){bridge=true;j--;continue;}break;}
+   /* '지도를 잘 보는'처럼 소개 말 끝의 꾸밈 낱말 하나는 이어서 봄 */if(!bridge&&j===i-1&&(w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return /(는|던)$/.test(w)||(c>=0&&c<11172&&c%28===4);})(tk[j])&&j>0&&desc(tk[j-1])){bridge=true;j--;continue;}break;}
   let s=j+1,e=i-1;if(e<s)continue;
   if(prev.includes(nm)){/* 이미 나온 인물: 꾸밈말 모두 덜어 냄 */}
   else{/* 처음 나오는 인물: 생김새(쉼표 앞)만 덜고 소개 말은 둠 */let c=-1;for(let k=e;k>=s;k--)if(/,$/.test(tk[k])){c=k;break;}if(c<0)continue;e=c;}
@@ -484,6 +484,10 @@ ${isTale(b)?'- magic: 이 이야기의 신기한 일 한 줄(30자 이내). 주�
   · 결말에서 해결하거나 모으는 것은 앞 쪽의 must로 실제로 일어난 일이어야 해. 단, 같은 일(예: N번째 선물 담기)을 3쪽 넘게 되풀이하지 마. 쪽마다 새로운 일이 일어나야 해.
   · 주제의 바람은 끝에서 꼭 이루어져야 해(예: 깜짝 선물이면 누구에게 줄지 앞에서 정하고, 결에서 그 사람에게 건네며 깜짝 놀라는 장면). 한 번 이룬 일은 다시 하지 마.
   · 장소가 바뀌는 쪽은 beat에 '○○로 가요'처럼 이동을 적어.
+  · 인물이 나오기만 하는 쪽('○○ 합류함', '○○를 만나요'만 있는 쪽)은 만들지 마. 처음 나오는 인물은 그 쪽 사건 속에서 잘하는 것으로 도우며 자연스럽게 등장해(예: 길이 막혔을 때 힘센 두리가 나타나 돌을 치워요). must에도 '합류함' 대신 일어나는 일을 적어. 등장인물이 5명 이상이면 한 쪽에 2명이 함께 나와도 돼.
+  · 주제 말의 뜻이 이야기 한가운데 있어야 해(예: 용감한 용사면 무서운 일 앞에서 용기를 내는 장면, 어린이날이면 어린이날에 하는 일).
+  · 전의 어려움은 인물들이 스스로 잘하는 것으로 풀어. 어른(선생님 등)이 대신 풀어 주지 마.
+  · goal은 기(1~2쪽) beat에서 왜 그 바람이 생기는지 보이게 해. 상이나 선물을 받는 결말이면 누가 왜 주는지 앞에서 나와야 해.
   · 정한 등장인물 말고 '첫 번째 친구'처럼 번호로 된 인물을 만들지 마. 조연(선생님, 가족, 산타 할아버지 등)은 한두 명까지, 처음 나오는 쪽 beat에 누구인지 적어.
   · 마지막 2쪽 beat에는 goal이 이루어지는 장면을 분명히 적어.
   · 기(약 1~2쪽): 주인공·장소 소개, ${isTale(b)?'신기한 일이 처음 일어나며 ':''}주제와 관련된 일이 시작됨. 바라는 것(목표)이 생김
