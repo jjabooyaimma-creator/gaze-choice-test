@@ -294,7 +294,7 @@ function home(){stopSpeech();clearRun();S.book=null;top({});
   h('div',{class:'stack'},h('h1',{},'우리가 고르는 이야기'),
    h('p',{style:'font-size:20px;margin:0'},'친구가 만든 장면을 이어받아, 내가 고른 문장으로 다음 쪽을 만들어요. 그림은 나중에 그림 단계에서 그려요.'),
    h('div',{class:'row'},h('button',{class:'pri big',onclick:startBook},'새 이야기 시작'),h('button',{class:'big',onclick:teacherSettings},'교사 설정')),
-   h('div',{class:'row'},h('button',{class:'ghost',onclick:records},'교사 기록 보기'),!AI_OK()?h('button',{class:'ghost',onclick:()=>{teacherSettings();setTimeout(()=>document.getElementById('gempanel')?.scrollIntoView({block:'start'}),50);}},'이야기 요정(AI) 연결하기'):null,h('span',{class:'note'},!AI_OK()?'이 기기에서는 이야기 요정(AI)이 아직 연결되지 않았어요':S.settings.ai?'이야기 요정(AI) 켜짐':'이야기 요정(AI) 꺼짐: 준비한 문장으로 진행'))),
+   h('div',{class:'row'},!AI_OK()?h('button',{class:'ghost',onclick:()=>{teacherSettings();setTimeout(()=>document.getElementById('gempanel')?.scrollIntoView({block:'start'}),50);}},'이야기 요정(AI) 연결하기'):null,h('span',{class:'note'},!AI_OK()?'이 기기에서는 이야기 요정(AI)이 아직 연결되지 않았어요':S.settings.ai?'이야기 요정(AI) 켜짐':'이야기 요정(AI) 꺼짐: 준비한 문장으로 진행'))),
   bookArt()),
   going.length?h('section',{class:'stack',style:'margin-top:24px'},h('h3',{},'이어서 만들기'),h('div',{class:'booklist'},going.map(b=>h('button',{onclick:()=>resume(b)},h('span',{},b.topic.text+' · '+((b.setting&&b.setting.name)||'설정 중')),h('span',{class:'note'},`${b.pages.length}/${b.total}쪽`))))):null,
   done.length?h('section',{class:'stack',style:'margin-top:24px'},h('h3',{},'완성한 이야기'),h('div',{class:'booklist'},done.map(b=>h('button',{onclick:()=>{S.book=b;bookView();}},h('span',{},b.title||b.topic.text),h('span',{class:'note'},b.doneDate||''))))):null,
@@ -864,26 +864,19 @@ const LOGCOLS=[['date','날짜'],['page','쪽'],['student','학생'],['level','�
 const logCSV=rows=>'﻿'+[LOGCOLS.map(c=>c[1]).join(','),...rows.map(r=>LOGCOLS.map(([k])=>csvEsc(typeof r[k]==='boolean'?(r[k]?'예':'아니요'):r[k])).join(','))].join('\n');
 const storyTxt=b=>`${b.title||''}\n주제: ${b.topic.text}\n\n`+b.pages.map(p=>`${p.no}쪽 (${p.student})\n${p.text}`).join('\n\n');
 function bookView(){const b=S.book;stopSpeech();top({title:b.title||'완성한 이야기'});
- const js=()=>JSON.stringify(sceneExport(b),null,1);const pre=h('pre',{},js());
- const missing=b.pages.filter(p=>!p.scene||!p.scene.ai).length;
  show('book',h('div',{class:'stack'},h('h1',{},b.title||''),h('p',{class:'note'},`${b.topic.text} · ${b.pages.length}쪽 · ${b.doneDate||''}`),
   h('div',{class:'row'},h('button',{class:'spk',onclick:()=>sayList([b.title||'',...b.pages.map(p=>p.text)])},'🔊 처음부터 읽어 주기'),h('button',{class:'ghost',onclick:()=>{stopSpeech();}},'멈추기')),
   S.settings.ai?h('div',{class:'panel row'},h('span',{style:'flex:1'},b.reviewed?'책 전체 흐름을 점검했어요.':'완성한 책을 처음부터 이어 읽고 시간·시점·인물 등장이 어색한 곳을 찾아 다듬어요(선생님이 쪽마다 골라요).'),h('button',{class:b.reviewed?'ghost':'pri',onclick:flowReview},b.reviewed?'다시 점검하기':'책 전체 흐름 점검')):null,
   h('div',{class:'stack'},b.pages.map(p=>h('div',{class:'page'},h('div',{class:'no'},`${p.no}쪽 · ${p.student}`+(p.base&&p.base!==p.text?` · 고른 문장: ${p.base}`:'')),h('div',{class:'row'},h('span',{style:'font-size:46px'},p.emoji||'📖'),h('span',{class:'txt',style:'flex:1'},p.text))))),
-  h('div',{class:'panel stack'},h('h3',{},'그림 단계로 넘기기'),h('p',{class:'note'},'쪽마다 장소, 인물 생김새, 핵심 행동, 표정, 구도를 정리한 장면 정보예요. 그림 앱(예: 힉스필드)에 이 내용을 넘겨 그려요.'),
-   missing&&S.settings.ai?h('p',{class:'note'},`${missing}쪽은 행동 설명이 아직 비어 있어요.`):null,
-   h('div',{class:'row'},h('button',{class:'pri',onclick:()=>copy(js())},'장면 정보 복사'),h('button',{onclick:()=>offer(`장면정보_${b.title||'이야기'}.json`,js(),'application/json')},'파일로 받기'),
-    S.settings.ai?h('button',{class:'ghost',onclick:async e=>{e.target.disabled=true;e.target.textContent='정리하는 중...';for(const p of b.pages)if(!p.scene||!p.scene.ai)await aiScene(b,p);bookView();}},'빈 장면 정보 채우기'):null),pre),
   h('div',{class:'panel stack'},h('h3',{},'그림 프롬프트'),h('p',{class:'note'},'그림 앱(예: 힉스필드)에 그대로 붙여 넣는 글이에요. 먼저 ① 인물 그림을 만들고, 그 그림을 참고 이미지로 넣은 뒤 ② 쪽마다 붙여 넣으면 인물 모습이 일정하게 나와요. 인물 생김새·특징은 \'우리가 정한 이야기\' 화면에서 고칠 수 있어요.'),
    h('label',{class:'row',style:'font-weight:700'},'그림체',h('select',{style:'font-size:18px;min-height:44px',onchange:e=>{b.art=e.target.value;saveBook(b);bookView();}},Object.entries(ART).map(([k,v])=>h('option',{value:k,selected:(b.art||'crayon')===k},v.n)))),
    h('div',{class:'row'},h('button',{class:'pri',onclick:()=>copy(charPrompt(b))},'① 인물 그림 프롬프트 복사'),h('button',{onclick:()=>copy(b.pages.map(p=>`[${p.no}쪽]\n${pagePrompt(b,p)}`).join('\n\n'))},'② 모든 쪽 프롬프트 복사')),
    h('div',{class:'stack'},b.pages.map(p=>h('div',{class:'row',style:'align-items:flex-start'},h('strong',{style:'min-width:3em'},p.no+'쪽'),h('span',{class:'note',style:'flex:1;color:#333;font-size:14px'},pagePrompt(b,p)),h('button',{class:'ghost',style:'min-height:40px;padding:4px 14px',onclick:()=>copy(pagePrompt(b,p))},'복사'))))),
-  h('div',{class:'panel stack'},h('h3',{},'이야기 글과 교사 기록'),
-   h('div',{class:'row'},h('button',{onclick:()=>copy(storyTxt(b))},'이야기 글 복사'),h('button',{onclick:()=>offer(`이야기_${b.title||''}.txt`,storyTxt(b),'text/plain')},'글 파일로 받기'),
-    h('button',{onclick:()=>offer(`교사기록_${b.title||''}.csv`,logCSV(b.pages.map(p=>p.log)),'text/csv')},'교사 기록 파일로 받기(엑셀)'),h('button',{class:'ghost',onclick:records},'교사 기록 보기'))),
+  h('div',{class:'panel stack'},h('h3',{},'이야기 글'),
+   h('div',{class:'row'},h('button',{onclick:()=>copy(storyTxt(b))},'이야기 글 복사'),h('button',{onclick:()=>offer(`이야기_${b.title||''}.txt`,storyTxt(b),'text/plain')},'글 파일로 받기'))),
   h('div',{class:'row'},h('button',{class:'big',onclick:home},'처음으로'))));}
 
-/* ===== 교사 기록 ===== */
+/* ===== 교사 기록 (2026. 12. 21. 화면에서 뺌, 기록은 계속 쌓음: records()로 다시 꺼낼 수 있음) ===== */
 function records(){stopSpeech();top({title:'교사 기록',undo:home});const L=S.settings.students;let who='';
  const rows=()=>S.books.flatMap(b=>b.pages.map(p=>({...p.log,book:b.title||b.topic.text}))).filter(r=>!who||r.student===who);
  const box=h('div');
