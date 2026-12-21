@@ -189,7 +189,7 @@ const GEM_MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash','gemini-flash-lates
 let AI_ERR='';
 const aiWhy=()=>AI_ERR?' ('+AI_ERR+')':'';
 /* 무료 하루 사용량을 다 쓴 모델은 다음 날(태평양 시간 자정쯤 = 한국 오후 4~5시)까지 건너뜀 */
-const GEMB='bukjeok_gemini_block';const gemBlocked=()=>{try{return JSON.parse(localStorage.getItem(GEMB)||'{}');}catch(e){return {};}};
+const FOREIGN=/[\u0370-\u03FF\u0400-\u04FF\u0590-\u06FF\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF]/;const GEMB='bukjeok_gemini_block';const gemBlocked=()=>{try{return JSON.parse(localStorage.getItem(GEMB)||'{}');}catch(e){return {};}};
 const gemBlock=m=>{const o=gemBlocked();o[m]=Date.now()+6*3600e3;try{localStorage.setItem(GEMB,JSON.stringify(o));}catch(e){}};
 async function gemJson(prompt,tier){const key=gemKey();const models=tier==='outline'?['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-flash-latest']:GEM_MODELS; /* 이야기 길은 한 번만 만드니 더 좋은 모델부터 */if(!key){AI_ERR='키 없음';throw new Error('no-ai');}let last=null;
  const blk=gemBlocked();
@@ -197,7 +197,8 @@ async function gemJson(prompt,tier){const key=gemKey();const models=tier==='outl
   try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt+'\n\n답은 JSON 하나만 써.'}]}],generationConfig:{responseMimeType:'application/json',temperature:0.9}})});
    if(!r.ok){const e=new Error('gemini '+r.status);e.status=r.status;if(r.status===429){const tx=await r.text().catch(()=>'');e.daily=/per day/i.test(tx);const w=tx.match(/retry in ([\d.]+)s/);e.wait=w?+w[1]:0;}throw e;}
-   const d=await r.json();const t=((d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[]).filter(x=>!x.thought).map(x=>x.text||'').join('').trim().replace(/^```(?:json)?\s*|\s*```$/g,'');
+   const d=await r.json();let t=((d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[]).filter(x=>!x.thought).map(x=>x.text||'').join('').trim().replace(/^```(?:json)?\s*|\s*```$/g,'');
+   /* 가끔 섞여 나오는 다른 나라 글자(예: 티שורים)는 한 번 다시 받고, 그래도 있으면 지움 */if(FOREIGN.test(t)){if(a===0)continue;t=t.replace(new RegExp(FOREIGN.source,'g'),'');}
    const j=JSON.parse(t);AI_ERR='';return j;}
   catch(e){last=e;AI_ERR=e.status===429?'무료 사용량을 넘었어요':e.status===400||e.status===403?'키가 맞지 않아요':e.status===503?'Gemini가 바빠요':e.name==='AbortError'?'대답이 너무 늦어요':e instanceof SyntaxError?'대답 모양이 이상해요':'연결 오류';
    if(e.status===400||e.status===403)throw e;
@@ -486,7 +487,10 @@ ${isTale(b)?'- magic: 이 이야기의 신기한 일 한 줄(30자 이내). 주�
   · 장소가 바뀌는 쪽은 beat에 '○○로 가요'처럼 이동을 적어.
   · 인물이 나오기만 하는 쪽('○○ 합류함', '○○를 만나요'만 있는 쪽)은 만들지 마. 처음 나오는 인물은 그 쪽 사건 속에서 잘하는 것으로 도우며 자연스럽게 등장해(예: 길이 막혔을 때 힘센 두리가 나타나 돌을 치워요). must에도 '합류함' 대신 일어나는 일을 적어. 등장인물이 5명 이상이면 한 쪽에 2명이 함께 나와도 돼.
   · 주제 말의 뜻이 이야기 한가운데 있어야 해(예: 용감한 용사면 무서운 일 앞에서 용기를 내는 장면, 어린이날이면 어린이날에 하는 일).
-  · 전의 어려움은 인물들이 스스로 잘하는 것으로 풀어. 어른(선생님 등)이 대신 풀어 주지 마.
+  · 전의 어려움은 인물들이 스스로 잘하는 것으로 풀어. 어른(선생님 등)이 대신 풀어 주지 마. 작은 문제 하나를 3쪽 넘게 끌지 말고, 쪽마다 새로운 진전이 있어야 해.
+  · beat·must에 생김새(머리 모양·옷 색)를 쓰지 마.
+  · 신기한 일은 기에서 한 번 나오고 사라지지 말고, 전이나 결에서 한 번 더 이야기를 도와.
+
   · goal은 기(1~2쪽) beat에서 왜 그 바람이 생기는지 보이게 해. 상이나 선물을 받는 결말이면 누가 왜 주는지 앞에서 나와야 해.
   · 정한 등장인물 말고 '첫 번째 친구'처럼 번호로 된 인물을 만들지 마. 조연(선생님, 가족, 산타 할아버지 등)은 한두 명까지, 처음 나오는 쪽 beat에 누구인지 적어.
   · 마지막 2쪽 beat에는 goal이 이루어지는 장면을 분명히 적어.
@@ -608,6 +612,8 @@ const POLISH_RULES=`다듬기 규칙:
 - 장소 이름을 쪽마다 되풀이하지 마. 장소가 그대로면 장소를 다시 말하지 않아도 돼.
 - 앞 쪽들에서 쓴 꾸밈 표현(예: '따뜻한 뒤집개로', '반짝반짝', '반짝이는', '환하게')과 문장 모양을 되풀이하지 말고 새 말로 써. 꾸밈말은 한 쪽에 하나쯤만.
 - 이미 나온 인물을 '별을 좋아하는 토리'처럼 다시 소개하지 마. 이름만 써.
+- 인물의 소품(색연필, 마이크 등)은 그 쪽 일에 꼭 필요할 때만 써. 앞 2쪽에 나온 소품은 다시 쓰지 마.
+- 다른 인물의 반응(박수를 쳤어요, 고개를 끄덕였어요, 활짝 웃었어요)을 쪽마다 덧붙이지 마. 앞 쪽들과 같은 반응이면 빼.
 - 시점: 처음부터 끝까지 이야기꾼이 주인공을 따라가며 말해(3인칭). '나는', 반말, 갑자기 다른 인물 눈으로 보기 금지.
 - 인물: 처음 나오는 인물은 누구인지 짧게 소개해(예: "친구 콩콩이가 다가왔어요."). 이미 나온 인물을 다시 소개하지 말고, 함께 있던 인물이 말없이 사라지지 않게. 아직 안 나온 인물이 갑자기 함께 있는 것처럼 쓰지 마.
 - 장소: '이야기 상태'의 장소에서 이어 가. 장소가 바뀌면 이동하는 모습을 꼭 보여 줘(예: "둘은 운동장으로 나갔어요."). 이동 없이 앞 장소로 돌아가지 마.
