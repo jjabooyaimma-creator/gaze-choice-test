@@ -188,15 +188,20 @@ const AI_OK=()=>!!window.claude||!!gemKey();
 const GEM_MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash','gemini-flash-latest']; /* 3.8-flash는 20초 넘게 걸리고 무료 사용량이 작아 뒤로 */ /* 빠른 모델부터, 바쁘거나 안 되면 다음 모델 */
 let AI_ERR='';
 const aiWhy=()=>AI_ERR?' ('+AI_ERR+')':'';
+/* 무료 하루 사용량을 다 쓴 모델은 다음 날(태평양 시간 자정쯤 = 한국 오후 4~5시)까지 건너뜀 */
+const GEMB='bukjeok_gemini_block';const gemBlocked=()=>{try{return JSON.parse(localStorage.getItem(GEMB)||'{}');}catch(e){return {};}};
+const gemBlock=m=>{const o=gemBlocked();o[m]=Date.now()+6*3600e3;try{localStorage.setItem(GEMB,JSON.stringify(o));}catch(e){}};
 async function gemJson(prompt,tier){const key=gemKey();const models=tier==='outline'?['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-flash-latest']:GEM_MODELS; /* 이야기 길은 한 번만 만드니 더 좋은 모델부터 */if(!key){AI_ERR='키 없음';throw new Error('no-ai');}let last=null;
- for(const m of models){for(let a=0;a<2;a++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),m==='gemini-3.8-flash'?50000:35000);
+ const blk=gemBlocked();
+ for(const m of models){if(blk[m]&&blk[m]>Date.now())continue;for(let a=0;a<2;a++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),m==='gemini-3.8-flash'?50000:35000);
   try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt+'\n\n답은 JSON 하나만 써.'}]}],generationConfig:{responseMimeType:'application/json',temperature:0.9}})});
-   if(!r.ok){const e=new Error('gemini '+r.status);e.status=r.status;throw e;}
+   if(!r.ok){const e=new Error('gemini '+r.status);e.status=r.status;if(r.status===429){const tx=await r.text().catch(()=>'');e.daily=/per day/i.test(tx);const w=tx.match(/retry in ([\d.]+)s/);e.wait=w?+w[1]:0;}throw e;}
    const d=await r.json();const t=((d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[]).filter(x=>!x.thought).map(x=>x.text||'').join('').trim().replace(/^```(?:json)?\s*|\s*```$/g,'');
    const j=JSON.parse(t);AI_ERR='';return j;}
   catch(e){last=e;AI_ERR=e.status===429?'무료 사용량을 넘었어요':e.status===400||e.status===403?'키가 맞지 않아요':e.status===503?'Gemini가 바빠요':e.name==='AbortError'?'대답이 너무 늦어요':e instanceof SyntaxError?'대답 모양이 이상해요':'연결 오류';
-   if(e.status===400||e.status===403)throw e;if(e.status===503&&a===0&&m!=='gemini-3.8-flash'){await new Promise(r=>setTimeout(r,1500));continue;}break;}
+   if(e.status===400||e.status===403)throw e;
+   if(e.status===429){if(e.daily){gemBlock(m);break;} /* 1분 사용량: 잠깐 기다렸다 같은 모델로 한 번 더 */if(a===0&&e.wait<=40){await new Promise(r=>setTimeout(r,(e.wait||10)*1000+500));continue;}break;}if(e.status===503&&a===0&&m!=='gemini-3.8-flash'){await new Promise(r=>setTimeout(r,1500));continue;}break;}
   finally{clearTimeout(tm);}}}
  throw last||new Error('gemini');}
 async function ai(prompt,ms=30000,tier='quick'){if(!S.settings.ai)throw new Error('off');const s=await use('sample');
@@ -219,15 +224,21 @@ const isTale=b=>((b.topic&&b.topic.mode)||'tale')==='tale';
 const PARTS={'기':'기(시작)','승':'승(펼쳐짐)','전':'전(어려움·뜻밖의 일)','결':'결(해결·마무리)'};
 const partFor=(no,total)=>{const r=(no-1)/Math.max(1,total);return r<.17?'기':r<.5?'승':r<.84?'전':'결';};
 const castNames=b=>((b.setting&&b.setting.cast)||[]).map(c=>c.name).filter(Boolean);
-/* 인물 이름 앞에 쪽마다 붙는 생김새 꾸밈말(노란 빵모자를 쓴, 부드러운…)을 둘째 쪽부터 덜어 냄 */
-function stripLooks(b,text){const cast=((b.setting&&b.setting.cast)||[]);if(!cast.length||!b.pages.length)return text;
- const src=cast.map(c=>[c.intro,c.look,c.trait].filter(Boolean).join(' ')).join(' ');const words=new Set(src.split(/\s+/).filter(Boolean));
- const WEAR=/^(쓴|쓰고|두른|두르고|입은|입고|맨|매고|신은|신고|낀|끼고|단|달고|든|들고)$/;
- const desc=w=>{const x=w.replace(/[,.]$/,'');if(words.has(x)||WEAR.test(x))return true;const st=x.replace(/(을|를|의)$/,'');if(st!==x&&st.length>=2&&src.includes(st))return true;
-  if(/(한|운|은|고|인)$/.test(x)&&x.length>=2&&src.includes(x.slice(0,2)))return true;return false;};
+/* 인물 이름 앞 생김새 꾸밈말은 늘 덜고(그림이 보여 줌), 이미 나온 인물은 소개 말(별을 좋아하는)도 덜어 냄 */
+function stripLooks(b,text){const cast=((b.setting&&b.setting.cast)||[]);if(!cast.length)return text;
+ const src=cast.map(c=>[c.intro,c.look,c.trait].filter(Boolean).join(' ')).join(' ');const words=new Set(src.split(/[\s,]+/).filter(Boolean));
+ const WEAR=/^(쓴|쓰고|두른|두르고|입은|입고|맨|매고|신은|신고|낀|끼고|단|달고|든|들고|한|하고)$/;
+ const desc=w=>{const x=w.replace(/[,.]$/,'');if(!x)return false;if(words.has(x)||WEAR.test(x))return true;const st=x.replace(/(을|를|의|에|이|가)$/,'');if(st!==x&&st.length>=1&&(words.has(st)||(st.length>=2&&src.includes(st))))return true;
+  if(/(한|운|은|고|인|는)$/.test(x)&&x.length>=2&&src.includes(x.slice(0,2)))return true;return false;};
+ const prev=b.pages.map(p=>String(p.text||'')).join(' ');
  const tk=String(text).split(' ');const names=cast.map(c=>c.name).filter(Boolean);
- for(let i=0;i<tk.length;i++){if(!names.some(n=>tk[i].startsWith(n)))continue;let j=i-1;while(j>=0&&i-j<=7&&desc(tk[j]))j--;
-  if(i-1-j>=1){tk.splice(j+1,i-1-j);i=j+1;}}
+ for(let i=0;i<tk.length;i++){const nm=names.find(n=>tk[i].startsWith(n));if(!nm)continue;
+  let j=i-1;let bridge=false;while(j>=0&&i-j<=14){if(desc(tk[j])){j--;continue;}
+   /* '지도를 잘 보는'처럼 소개 말 끝의 꾸밈 낱말 하나는 이어서 봄 */if(!bridge&&j===i-1&&/(는|한|은|던)$/.test(tk[j])&&j>0&&desc(tk[j-1])){bridge=true;j--;continue;}break;}
+  let s=j+1,e=i-1;if(e<s)continue;
+  if(prev.includes(nm)){/* 이미 나온 인물: 꾸밈말 모두 덜어 냄 */}
+  else{/* 처음 나오는 인물: 생김새(쉼표 앞)만 덜고 소개 말은 둠 */let c=-1;for(let k=e;k>=s;k--)if(/,$/.test(tk[k])){c=k;break;}if(c<0)continue;e=c;}
+  tk.splice(s,e-s+1);i=s;}
  return tk.filter((w,i)=>i===0||w!==tk[i-1]).join(' ').replace(/^\s+/,'');}
 /* 정한 등장인물이 모두 나오도록: 비어 있는 인물을 앞쪽 2/3 쪽에 한 명씩 등장시키고, 등장한 뒤로는 함께 있게 */
 function fixCast(b){const names=castNames(b);if(!names.length||!b.outline.length)return;const T=b.outline.length;
@@ -462,7 +473,7 @@ JSON으로만: {"looks":[{"name":"","look":""}]}`,25000);
    h('button',{class:'big',onclick:castScreen},'고칠래요'),h('button',{class:'pri big',onclick:()=>{syncLooks();saveBook(b);beginStory();}},'이대로 시작해요')));}
 const settingFlow=()=>castScreen();
 const castLook=(b,name)=>{const c=((b.setting&&b.setting.cast)||[]).find(x=>x.name===name);return c?[c.look,c.trait].filter(Boolean).join(', '):'';};
-async function beginStory(){const b=S.book;b.setting.confirmed=true;b.total=b.total||S.settings.total;thinking('이야기 길을 그리고 있어요');
+async function beginStory(again){const b=S.book;b.setting.confirmed=true;b.total=b.total||S.settings.total;thinking('이야기 길을 그리고 있어요');
  b.outline=fallbackOutline(b);const pk=PACKS[b.topic.pack];let fail=null;
  try{const r=await ai(`${head(b)}
 참여 학생 수: ${S.settings.students.length}명, 차례대로 한 쪽씩
@@ -489,8 +500,10 @@ ${isTale(b)?'- magic: 이 이야기의 신기한 일 한 줄(30자 이내). 주�
 - spare: 쪽마다 예비 선택지 문장 3개(그 쪽 beat 안에서, 앞 쪽 beat에 이어지게, 35자 이내 존댓말 동화체, 주인공 이름 그대로). 이야기 요정이 잠깐 쉴 때 대신 보여 줄 거야.
 JSON으로만: {"magic":"","plot":"","goal":"","outline":[{"page":1,"part":"기","beat":"","must":"","cast":[],"new":[],"focus":"","choice_type":"what","spare":["","",""]}],"safety_steps":[]}`,60000,'outline');
   const o=(r&&r.outline||[]);if(o.length>=b.total-1){b.outline=Array.from({length:b.total},(_,i)=>{const x=o[i]||b.outline[i];return {page:i+1,part:PARTS[x.part]?x.part:partFor(i+1,b.total),beat:clip(x.beat,40),must:clip(x.must||'',40),focus:clip(x.focus||'',12),cast:Array.isArray(x.cast)?x.cast.map(y=>clip(y,12)):[],new:Array.isArray(x.new)?x.new.map(y=>clip(y,12)):[],type:TYPES[x.choice_type]?x.choice_type:b.outline[i].type,spare:Array.isArray(x.spare)?x.spare.filter(Boolean).slice(0,4).map(y=>clip(y,70)):[]};});b.safety=(r.safety_steps||[]).map(x=>clip(x,40)).slice(0,10);b.plot=clip(r.plot,90);b.goal=clip(r.goal||'',40);b.magic=isTale(b)?clip(r.magic,50):'';
+   {/* 한 번 나온 인물은 뒤 쪽에도 함께(말없이 사라지지 않게), 처음 나올 인물이 정해진 쪽은 '누구를 만날까'가 아니라 '어떻게' 고르기 */const seen=[];b.outline.forEach(x=>{x.cast=[...new Set([...seen,...x.cast])];x.cast.forEach(n=>{if(!seen.includes(n))seen.push(n);});if(x.type==='who'&&x.new.length)x.type='how';});}
    if(b.total>=8&&b.outline.filter(x=>x.part==='전').length<2)b.outline.forEach((x,i)=>{x.part=partFor(i+1,b.total);});}else throw new Error('짧은 대답');}catch(e){fail=e;}
  if(S.book!==b)return;
+ if(fail&&again!==true&&S.settings.ai&&AI_OK()&&!/no-ai|off/.test(fail.message))return beginStory(true); /* 한 번은 저절로 다시 */
  if(fail&&S.settings.ai&&AI_OK()){thinking('이야기 길을 만들지 못했어요');dialog('이야기 요정이 이야기 길을 만들지 못했어요',h('p',{},'이유: '+(AI_ERR||clip(fail.message,40))+'. 조금 뒤에 다시 해 보면 대부분 돼요. 준비한 문장으로 시작하면 주제와 잘 안 맞을 수 있어요.'),
   [['다시 해 보기',beginStory,'pri'],['준비한 문장으로 시작',()=>{fixCast(b);saveBook(b);turnScreen();}],['처음으로',home]]);return;}
  fixCast(b);saveBook(b);turnScreen();}
@@ -587,9 +600,10 @@ const POLISH_RULES=`다듬기 규칙:
 - 학생이 고른 내용(누가, 무엇을, 어떻게)은 꼭 그대로 담아. 다른 행동으로 바꾸거나 빼지 마.
 - 2~3문장, 모두 합쳐 70자 이내. 존댓말 동화체(~했어요), 쉬운 낱말.
 - 시간: 필요할 때만 이음말(그때, 그러자, 그래서, 얼마 뒤, 다음 날 아침 등)을 넣어. 바로 이어지는 일이면 이음말 없이 시작해. 앞 쪽들에서 이미 쓴 이음말은 다시 쓰지 마('잠시 뒤'를 쪽마다 쓰는 것 금지). 시간이 흐르면 분명히 알려 주고, 거꾸로 가지 않게.
-- 부르는 말: 인물은 이름(또는 처음 정한 짧은 호칭)으로만 불러. 생김새(모자·옷·색깔)와 성격 꾸밈말(부드러운, 순진한 등)은 그림이 보여 주니 글에 쓰지 마. 첫 쪽에서 한 번만 짧게 소개할 수 있어.
+- 부르는 말: 인물은 이름(또는 처음 정한 짧은 호칭)으로만 불러. 생김새(머리·모자·옷·색깔·소품)는 그림이 보여 주니 첫 쪽을 포함해 글에 절대 쓰지 마. 처음 나올 때만 좋아하는 것·잘하는 것으로 짧게 소개해.
 - 장소 이름을 쪽마다 되풀이하지 마. 장소가 그대로면 장소를 다시 말하지 않아도 돼.
-- 앞 쪽들에서 쓴 꾸밈 표현(예: '따뜻한 뒤집개로', '반짝반짝')과 문장 모양을 되풀이하지 말고 새 말로 써.
+- 앞 쪽들에서 쓴 꾸밈 표현(예: '따뜻한 뒤집개로', '반짝반짝', '반짝이는', '환하게')과 문장 모양을 되풀이하지 말고 새 말로 써. 꾸밈말은 한 쪽에 하나쯤만.
+- 이미 나온 인물을 '별을 좋아하는 토리'처럼 다시 소개하지 마. 이름만 써.
 - 시점: 처음부터 끝까지 이야기꾼이 주인공을 따라가며 말해(3인칭). '나는', 반말, 갑자기 다른 인물 눈으로 보기 금지.
 - 인물: 처음 나오는 인물은 누구인지 짧게 소개해(예: "친구 콩콩이가 다가왔어요."). 이미 나온 인물을 다시 소개하지 말고, 함께 있던 인물이 말없이 사라지지 않게. 아직 안 나온 인물이 갑자기 함께 있는 것처럼 쓰지 마.
 - 장소: '이야기 상태'의 장소에서 이어 가. 장소가 바뀌면 이동하는 모습을 꼭 보여 줘(예: "둘은 운동장으로 나갔어요."). 이동 없이 앞 장소로 돌아가지 마.
