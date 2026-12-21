@@ -6,10 +6,10 @@
 <title>북적북적 이야기 만들기</title>
 <meta name="claude:search" content="특수학교 초등학생이 한 쪽씩 이어 가며 그림동화책의 글(이야기 내용)을 고르는 태블릿용 이야기 게임 앱입니다. 학생 수준에 따라 문장, 그림 상징과 음성, 큰 그림으로 선택지를 보여 주고 직접 누르기, 바라보기, 카메라로 고개 방향 바라보기, 스위치로 고릅니다. 앞 쪽과 주제에 이어지는 선택지만 보여 주고, 완성하면 그림 단계로 넘길 장면 정보와 교사 기록을 내보냅니다. 연한 하늘색 바탕에 파란 버튼과 흰 카드가 있는 큰 버튼 화면입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gamja+Flower&display=swap">
 <style>
 :root{--bg:#E3F2FD;--card:#90CAF9;--card2:#BBDEFB;--plum:#2196F3;--pink:#0D47A1;--ink:#0D47A1;--muted:#1F5CA8;--line:#2196F3;--focus:#FFC93C;--paper:#fff;--paper-ink:#0B2A5B;
- --fd:"Jua","Noto Sans KR",system-ui,sans-serif;--fb:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;color-scheme:light}
+ --fd:"Gaegu","Gowun Dodum",system-ui,sans-serif;--fb:"Gamja Flower","Gowun Dodum",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--fb);overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -97,6 +97,48 @@ th{background:#E3F2FD}
 pre{background:#0B2A5B;color:#E3F2FD;border-radius:12px;padding:12px;max-height:320px;overflow:auto;font-size:13px;white-space:pre-wrap}
 .booklist{display:grid;gap:10px}
 .booklist button{display:flex;justify-content:space-between;text-align:left;background:#fff;border:2px solid var(--card);padding:14px 18px}
+
+/* ===== 디자인 2026. 12. 21.: 귀여운 글꼴(개구 굵게+고운돋움), 크레파스 책 꾸밈, 태블릿 가로 겹침 고침 ===== */
+html{word-break:keep-all;overflow-wrap:anywhere}
+body{background:var(--bg) url(img/bg_doodle.png) center top/1024px auto repeat}
+h1,h2,h3,#top .who,.cardx .lb,.page .txt,.think,.gzcal .t,.chip,button,.opt,.picked h2{font-family:var(--fd);font-weight:700}
+h1{font-size:clamp(44px,7vw,68px);line-height:1.1}h2{font-size:clamp(34px,4.8vw,46px);line-height:1.15}h3{font-size:30px}
+button{font-size:24px;line-height:1.1;letter-spacing:-.01em;box-shadow:0 4px 0 rgba(13,71,161,.18);transition:transform .08s,box-shadow .08s}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 rgba(13,71,161,.18)}
+button.ghost{box-shadow:none;background:rgba(255,255,255,.7)}
+.big{font-size:30px}
+#top{background:rgba(227,242,253,.94);backdrop-filter:blur(4px);min-height:68px}
+#top .who{font-size:30px}.chip{font-size:24px;padding:2px 16px}
+#undo{font-size:26px}#tmenu,#camb{font-size:20px;box-shadow:none}
+.note{font-size:16px;line-height:1.5}
+.cardx{border-radius:30px;box-shadow:0 6px 0 #BBDEFB;font-weight:400}
+.cardx .lb{font-size:36px;line-height:1.15}.cardx .tx{font-size:20px;line-height:1.45}
+.lv-a .cardx{justify-content:flex-start}.lv-a .cardx .tx{font-family:var(--fd);font-size:33px;font-weight:700;line-height:1.3}
+.lv-c .cardx .lb{font-size:50px}
+.cardx .em,.opt .em,.picked .em{display:block;line-height:1.15;height:1.15em}
+.picked{gap:14px;padding:28px 30px 34px}.picked .em{font-size:100px}
+.picked h2{font-size:clamp(32px,4.6vw,46px);line-height:1.25;max-width:100%}
+.page .txt{font-size:clamp(32px,4.6vw,44px);line-height:1.35}
+.page,.prev,.panel,.picked{box-shadow:0 5px 0 rgba(144,202,249,.55)}
+.panel{background:rgba(187,222,251,.88)}
+.prev{font-size:19px}.tag{font-size:15px;font-family:var(--fb)}
+.opt{font-family:var(--fd);font-size:28px;font-weight:700;line-height:1.2;text-align:center}
+.steps span{font-family:var(--fd);font-weight:700;font-size:21px;padding:4px 14px}
+.stu{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}.stu label{font-size:15px}
+.stu select{font-size:16px;text-overflow:ellipsis}
+.ask{flex-wrap:wrap}
+/* 감자꽃은 글자가 작아 보여 작은 글씨 키움 */
+body{font-size:20px}.note{font-size:19px}.prev{font-size:21px}.tag{font-size:18px}.cardx .tx{font-size:23px}.page .no{font-size:19px}.hint{font-size:19px}.stu label{font-size:17px}pre{font-size:16px}
+.extras{gap:14px}
+/* 시작 화면 */
+.hero{gap:24px;min-height:calc(100vh - 140px)}
+.hero h1{font-size:clamp(44px,7vw,68px)}
+.heroimg{width:100%;aspect-ratio:4/3;object-fit:contain;display:block;filter:drop-shadow(0 6px 0 rgba(144,202,249,.35))}
+.mascot{display:block;margin:0 auto;width:min(220px,36vw);aspect-ratio:1;object-fit:contain}
+.think .mascot{width:min(240px,40vw)}
+@media(prefers-reduced-motion:no-preference){.think .mascot{animation:bob 1.4s ease-in-out infinite alternate}}
+@keyframes bob{to{transform:translateY(-10px) rotate(-2deg)}}
+@media(max-height:640px) and (orientation:landscape){main{padding-top:12px}.hero{min-height:0}h1{font-size:clamp(38px,6vw,56px)}.cam .cardx{min-height:min(56vh,400px)}}
 </style>
 </head>
 <body>
