@@ -863,6 +863,7 @@ function camButton(){if(!CAN_CAM()){dialog('카메라를 쓸 수 없어요',h('p
   ['카메라 끄기',()=>{gzStop();refresh();if(S.screen==='choose'&&RUN.camRetry)RUN.camRetry();}],['닫기']]);}
 function chooser({q,opts,stu,onPick,extras=[],prev,emo,assist}){clearRun();stopSpeech();
  const mode=assist?'direct':(stu.input==='dwell'&&GZ.on)?'cam':stu.input; /* 카메라가 켜져 있으면 '바라보기' 학생도 카메라로 골라요 */const lv=stu.level==='c'||stu.present==='big'?'c':stu.present==='text'?'a':'b';
+ /* 음성은 카드에 보이는 글 그대로 읽어요(다: 낱말, 나: 문장, 가: 문장) */const sayOf=o=>lv==='c'?(o.label||o.sentence):(o.sentence||o.label);
  if(mode==='cam')opts=opts.slice(0,2);
  let picked=false,ready=mode==='direct';
  const pick=(o)=>{if(picked)return;picked=true;clearRun();stopSpeech();onPick(o,mode);};
@@ -872,11 +873,11 @@ function chooser({q,opts,stu,onPick,extras=[],prev,emo,assist}){clearRun();stopS
    (lv==='a'&&!emo)?[h('span',{class:'em'},o.emoji),h('span',{class:'tx'},o.sentence)]:
    lv==='c'?[vis(o),h('span',{class:'lb'},o.label)]:
    [vis(o),h('span',{class:'lb'},o.label),o.sentence?h('span',{class:'tx'},o.sentence):null]);
-  if(mode==='direct'&&stu.voice&&lv!=='a'){const sp=h('span',{class:'say',role:'button','aria-label':'이 카드 읽어 주기',tabindex:'0'},'🔊');sp.addEventListener('click',ev=>{ev.stopPropagation();sayList([o.say||o.label],stu.rate);});card.append(sp);}
+  if(mode==='direct'&&stu.voice&&lv!=='a'){const sp=h('span',{class:'say',role:'button','aria-label':'이 카드 읽어 주기',tabindex:'0'},'🔊');sp.addEventListener('click',ev=>{ev.stopPropagation();sayList([sayOf(o)],stu.rate);});card.append(sp);}
   return card;});
  grid.append(...cards);
  const hint=h('div',{class:'hint center'});
- const sayAll=()=>sayList([q,...opts.map((o,i)=>`${mode==='cam'?(i?'오른쪽, ':'왼쪽, '):opts.length>2?(i+1)+'번, ':''}${lv==='a'?o.sentence||o.label:o.say||o.label}`)],stu.rate);
+ const sayAll=()=>sayList([q,...opts.map((o,i)=>`${mode==='cam'?(i?'오른쪽, ':'왼쪽, '):opts.length>2?(i+1)+'번, ':''}${sayOf(o)}`)],stu.rate);
  show('choose',prev||null,h('div',{class:'ask'},h('h2',{},q),h('button',{class:'spk','aria-label':'다시 읽어 주기',onclick:()=>{stopSpeech();sayAll();}},'🔊')),grid,hint,
   extras.length?h('div',{class:'extras'},extras.map(([t,f])=>h('button',{onclick:()=>{if(picked)return;picked=true;clearRun();stopSpeech();f();}},t))):null);
  if(mode==='direct'){cards.forEach((c,i)=>c.addEventListener('click',()=>pick(opts[i],i)));hint.textContent=assist?'선생님 도움: 이번 한 번은 눌러서 골라요.':'원하는 카드를 눌러요.';if(stu.voice)sayAll();}
@@ -913,7 +914,7 @@ function chooser({q,opts,stu,onPick,extras=[],prev,emo,assist}){clearRun();stopS
   if(stu.voice)sayAll().then(()=>{if(!picked)start();});else start();
   RUN.timers.push(setTimeout(()=>{if(!ready&&!picked)start();},20000));}
  else{let i=-1;const lit=()=>cards.forEach((c,k)=>c.classList.toggle('lit',k===i));
-  const step=()=>{i=(i+1)%cards.length;lit();if(stu.voice)sayList([opts[i].say||opts[i].label],stu.rate);};
+  const step=()=>{i=(i+1)%cards.length;lit();if(stu.voice)sayList([sayOf(opts[i])],stu.rate);};
   hint.textContent=`불빛이 ${stu.scan}초마다 옮겨 가요. 원하는 카드에 불이 들어오면 스위치(스페이스·엔터)나 화면을 눌러요.`;
   const choose=()=>{if(!ready||i<0||picked)return;pick(opts[i],i);};
   RUN.key=e=>{if(e.key===' '||e.key==='Enter'){if(document.querySelector('.over'))return;e.preventDefault();choose();}};document.addEventListener('keydown',RUN.key);
