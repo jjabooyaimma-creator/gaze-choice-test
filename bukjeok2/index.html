@@ -78,6 +78,9 @@ body.paint #top,body.paint .steps{display:none}body.paint main{padding:10px 14px
 .sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}.sizes button{min-height:52px;padding:0;background:#fff;border:3px solid var(--card2);box-shadow:none;display:grid;place-items:center}.sizes button.on{background:#FFF1C2;border-color:var(--ink)}.sizes i{display:block;border-radius:50%;background:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{font-size:21px;min-height:46px;padding:6px 14px;background:#fff;border:3px solid var(--card2);box-shadow:none}.chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 canvas.mv{touch-action:none;cursor:grab}
+.fm{position:fixed;z-index:12;display:grid;gap:6px;width:210px;padding:10px;background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:0 10px 26px rgba(11,42,91,.35)}.fm button{background:#F2F8FE;box-shadow:none;text-align:left;min-height:52px}.fm button.del{background:#FDE3E0;color:#8A1C10}.fm b{font:700 22px/1.2 var(--fd);padding:2px 6px}
+canvas.pg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.toast button{margin-left:12px;min-height:44px;padding:6px 14px;font-size:21px;color:var(--ink)}
 /* 책 보기 */
 .reader{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}.reader .nav{min-width:64px;min-height:120px;font-size:38px;background:#fff}
 .reader canvas{margin:auto;width:auto;max-width:100%;max-height:max(280px,calc(100vh - 290px))}
@@ -107,7 +110,7 @@ const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slic
 const clip=(s,n)=>String(s==null?'':s).trim().slice(0,n);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const today=()=>{const d=new Date();return `${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.(${'일월화수목금토'[d.getDay()]})`;};
-function toast(t,ms=3000){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=h('div',{class:'toast',role:'status'},t);document.body.append(e);setTimeout(()=>e.remove(),ms);}
+function toast(t,ms=3000,act){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=h('div',{class:'toast',role:'status'},t,act?h('button',{onclick:()=>{e.remove();act[1]();}},act[0]):null);document.body.append(e);setTimeout(()=>e.remove(),ms);}
 function dialog(...kids){const o=h('div',{class:'over'},h('div',{class:'dlg',role:'dialog','aria-modal':'true'},...kids));document.body.append(o);const f=o.querySelector('button,input,textarea');if(f)f.focus();return {close:()=>o.remove(),box:o.firstChild};}
 const ask=(title,text,yes,no='그만두기')=>new Promise(r=>{const d=dialog(h('h3',{},title),h('p',{},text),h('div',{class:'row'},h('button',{class:'pri',onclick:()=>{d.close();r(true);}},yes),h('button',{class:'ghost',onclick:()=>{d.close();r(false);}},no)));});
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('복사했어요');}catch(e){dialogText(t);}}
@@ -238,20 +241,21 @@ function promptOf(b,p,kind,withRef){const cs=sceneCast(b,p);let i=0;const r=kind
 /* 흰 도안: 배경과 캐릭터를 따로 */
 const LINE="Coloring-book page for young children with motor difficulties: pure black outlines on pure white paper, nothing filled in. Bold, thick, even, smooth closed outlines, every shape fully closed so it can be filled with one tap. Few, big, simple areas; no tiny details, no patterns, no hatching, no shading, no grey, no color, no solid black areas.";
 function bgPrompt(b,p,kind){const r=kind==='page'?genRatio(b):b.ratio;const L=[LINE,`This is the BACKGROUND ONLY of a picture book scene, filling the whole ${r} picture, no border, no frame.`,`Shot: ${SHOT[p.shot][1]}. Place: ${p.place||'a simple friendly place that fits the story'}.`];
- if(p.objects)L.push(`Include only those of these things that belong to the place and that nobody would be holding: ${p.objects}.`);if(p.extra)L.push(`Also: ${p.extra}.`);if(p.text)L.push(`Story, for mood only (never write it in the picture, never draw the characters): ${p.text.replace(/\n/g,' ')}`);
+ if(p.objects)L.push(`Include only those of these things that belong to the place and that nobody would be holding: ${p.objects}.`);if(p.extra)L.push(`Also: ${p.extra}.`);if(!p.cast.length&&p.action)L.push(`What the picture shows: ${p.action}. Draw only what is described here; do not add other furniture, plants or decorations.`);if(p.text)L.push(`Story, for mood only (never write it in the picture, never draw the characters): ${p.text.replace(/\n/g,' ')}`);
  L.push('Absolutely no people, no animals, no characters.'+(p.cast.length?' Leave open empty ground in the lower middle because characters will be placed there later.':''));
  if(kind==='cover')L.push('Front cover: keep the top third almost empty because the title goes there.');else if(kind==='back')L.push('Back cover: very simple, with a large quiet area in the middle.');else if(b.tpos!=='below')L.push(`Keep the ${b.tpos==='top'?'top':'bottom'} quarter very simple because the story text covers it.`);
  L.push('No text, letters or numbers.');return L.join('\n');}
 function figPrompt(b,p,withRef){const cs=sceneCast(b,p);let i=0;return [LINE.replace('nothing filled in.','nothing filled in; hair, fur, clothes and wheels stay white inside.'),'CHARACTERS ONLY on a completely empty white page: no background, no ground, no shadow, no scenery.',
  `Characters${withRef?", keep each one's face, hair shape, clothes and equipment as in the reference image":''}, from left to right in this order: `+cs.map(c=>`${withRef&&c.pick?`Image ${++i} = `:''}「${c.name}」 (${lookOf(c)})`).join('; ')+`. Show ONLY ${cs.length===1?'this 1 character':`these ${cs.length} characters`}, each one exactly once, full body, large, side by side with a wide clear white gap between them, not touching or overlapping each other.`,
  p.action&&`What is happening: ${p.action}.`,p.face&&`Expression: ${p.face}.`,p.friends&&`Friends: ${p.friends}.`,p.objects&&`Things a character may be holding, only if the action needs it: ${p.objects}.`,'No text, letters or numbers.'].filter(Boolean).join('\n');}
+const objPrompt=t=>`${LINE} Draw ONLY this one thing and nothing else: ${t}. Large, centered on a completely empty white page. No table, no floor, no wall, no window, no plants, no background, no shadow, no people, no animals unless it is the thing itself. No text, letters or numbers on it.`;
 const soloPrompt=(c,ref)=>`${LINE} ${ref?'Redraw the character of Image 1 with the same pose, face, hair shape, clothes and equipment.':''} One full-body character: ${lookOf(c)}. Hair, fur and clothes stay white inside. Centered on an empty white page, no background, no shadow, no text.`;
 const charPrompt=(desc,ref)=>`One full-body character for a Korean children's picture book, ${ART.crayon[1]}, thin dark crayon outline. ${ref?'Copy ONLY the drawing style, body proportions and simple face of Image 1; the character itself must be new and different. ':''}Character: ${desc}. Standing or sitting naturally, facing front, whole body visible, friendly smile, centered on a plain pure white background, no shadow. No text, no letters.`;
 
 /* ===== 흰 도안과 색칠 ===== */
 const wOf=i=>i.naturalWidth||i.width,hOf=i=>i.naturalHeight||i.height;
 const mk=(w,hh)=>{const c=document.createElement('canvas');c.width=w;c.height=hh;return c;};
-const has=(b,p)=>b.mode==='line'?!!(p.bg||(p.figs||[]).length):!!p.img;
+const has=(b,p)=>b.mode==='line'?!!(p.nobg||p.bg||(p.figs||[]).length):!!p.img;
 const idOf=r=>typeof r==='string'?r:r.k;
 /* 선(벽)을 r만큼 넓힘: 작은 틈을 막을 때 씀 */
 function grow(a,w,hh,r){const t=new Uint8Array(a.length),o=new Uint8Array(a.length);
@@ -276,29 +280,29 @@ async function figArt(b,f){const l=await lineOf(f.line,true);if(!l)return null;c
 const boxOf=(f,c,W,H)=>{const hh=f.s*H,w=hh*wOf(c)/hOf(c);return {x:f.x*W-w/2,y:f.y*H-hh,w,h:hh};};
 /* 배경 + 캐릭터를 겹쳐 한 장으로 */
 async function artOf(b,p,key){if(!has(b,p))return null;const R=RATIO[b.ratio],W=R.w,H=Math.round(!/cover|back/.test(key)&&b.tpos==='below'?R.h*.76:R.h),c=mk(W,H),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
- const l=await lineOf(p.bg,false);if(l){const pt=await loadImg(p.bgp);if(pt)coverFit(g,pt,0,0,W,H);coverFit(g,l.ink,0,0,W,H);}
+ const l=p.nobg?null:await lineOf(p.bg,false);if(l){const pt=await loadImg(p.bgp);if(pt)coverFit(g,pt,0,0,W,H);coverFit(g,l.ink,0,0,W,H);}
  const hit=[];for(const f of p.figs||[]){const a=await figArt(b,f);if(!a){hit.push(null);continue;}const q=boxOf(f,a,W,H);g.drawImage(a,q.x,q.y,q.w,q.h);hit.push({x:q.x/W,y:q.y/H,w:q.w/W,h:q.h/H});}p._hit=hit;Object.defineProperty(p,'_hit',{enumerable:false,writable:true,configurable:true,value:hit});return c;}
 const castLine=c=>c.pick==='custom'?c.line||null:c.pick?`img/line/${c.pick}.jpg`:null;
 /* 글·그림 쪽: 아이가 칠한 캐릭터가 있으면 그 그림을 씀 */
 async function ownFig(b,c){for(const p of [b.cover,...b.pages,b.back]){const f=(p.figs||[]).find(x=>x.name===c.name&&x.paint);if(f)return figArt(b,f);}const p=[b.cover,...b.pages].find(p=>(p.figs||[]).some(x=>x.name===c.name)),f=p?p.figs.find(x=>x.name===c.name):castLine(c)?{line:castLine(c)}:null;return f?figArt(b,f):null;}
 /* 캐릭터 도안 한 장을 한 명씩 나눔 */
-function splitFigs(img){const l=readLine(img,true),w=l.w,hh=l.h,q=4,sw=Math.ceil(w/q),sh=Math.ceil(hh/q),sm=new Uint8Array(sw*sh);for(let y=0;y<hh;y++)for(let x=0;x<w;x++)if(l.body[y*w+x])sm[(y/q|0)*sw+(x/q|0)]=1;
+function splitFigs(img,one){const l=readLine(img,true),w=l.w,hh=l.h,q=4,sw=Math.ceil(w/q),sh=Math.ceil(hh/q),sm=new Uint8Array(sw*sh);for(let y=0;y<hh;y++)for(let x=0;x<w;x++)if(l.body[y*w+x])sm[(y/q|0)*sw+(x/q|0)]=1;
  const lab=new Int32Array(sw*sh),cs=[];for(let i=0;i<sm.length;i++)if(sm[i]&&!lab[i]){const c={id:cs.length+1,n:0,x0:sw,y0:sh,x1:0,y1:0},st=[i];lab[i]=c.id;while(st.length){const j=st.pop(),x=j%sw,y=j/sw|0;c.n++;c.x0=Math.min(c.x0,x);c.x1=Math.max(c.x1,x);c.y0=Math.min(c.y0,y);c.y1=Math.max(c.y1,y);for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){const a=x+dx,b=y+dy,k=b*sw+a;if(a>=0&&b>=0&&a<sw&&b<sh&&sm[k]&&!lab[k]){lab[k]=c.id;st.push(k);}}}cs.push(c);}
- const top=Math.max(0,...cs.map(c=>c.n)),big=cs.filter(c=>c.n>=top*.15).sort((a,b)=>a.x0+a.x1-b.x0-b.x1),own={};for(const c of big)own[c.id]=c;
+ const top=Math.max(0,...cs.map(c=>c.n)),big=cs.filter(c=>one?c.n===top:c.n>=top*.15).sort((a,b)=>a.x0+a.x1-b.x0-b.x1),own={};for(const c of big)own[c.id]=c;
  const gap=(a,b)=>Math.max(0,b.x0-a.x1,a.x0-b.x1)+Math.max(0,b.y0-a.y1,a.y0-b.y1);
  for(const c of cs)if(!own[c.id]&&c.n>3){const t=big.slice().sort((a,b)=>gap(a,c)-gap(b,c))[0];own[c.id]=t;t.x0=Math.min(t.x0,c.x0);t.x1=Math.max(t.x1,c.x1);t.y0=Math.min(t.y0,c.y0);t.y1=Math.max(t.y1,c.y1);}
- return big.map(c=>{const m=10,x0=Math.max(0,c.x0*q-m),y0=Math.max(0,c.y0*q-m),x1=Math.min(w,(c.x1+1)*q+m),y1=Math.min(hh,(c.y1+1)*q+m),cw=x1-x0,ch=y1-y0,a=mk(cw,ch),g=a.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cw,ch);g.drawImage(l.ink,-x0,-y0);
+ if(one)big.length=Math.min(1,big.length);return big.map(c=>{const m=10,x0=Math.max(0,c.x0*q-m),y0=Math.max(0,c.y0*q-m),x1=Math.min(w,(c.x1+1)*q+m),y1=Math.min(hh,(c.y1+1)*q+m),cw=x1-x0,ch=y1-y0,a=mk(cw,ch),g=a.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cw,ch);g.drawImage(l.ink,-x0,-y0);
   const d=g.getImageData(0,0,cw,ch);for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const k=lab[((y+y0)/q|0)*sw+((x+x0)/q|0)];if(k&&own[k]!==c){const j=(y*cw+x)*4;d.data[j]=d.data[j+1]=d.data[j+2]=255;}}g.putImageData(d,0,0);
   const k=Math.min(2.2,Math.max(1,1000/Math.max(cw,ch))),o=mk(Math.round(cw*k),Math.round(ch*k)),z=o.getContext('2d');z.imageSmoothingQuality='high';z.drawImage(a,0,0,o.width,o.height);return {cv:o,x:(x0+x1)/2/w,h:ch/hh};});}
 const toBlob=(c,t='image/png',q)=>new Promise(r=>c.toBlob(r,t,q));
 const footOf=(b,k)=>k==='cover'?.88:k==='back'?.9:b.tpos==='bottom'?.76:.95;
 async function placeFigs(b,k,img,names){const p=slotOf(b,k),l=splitFigs(img);if(!l.length)throw {ko:'도안에서 캐릭터를 찾지 못했어요. 다시 그려 주세요'};const z=({wide:.5,medium:.6,close:.72}[p.shot]||.6)*(k==='cover'?.9:1),mh=Math.max(...l.map(f=>f.h)),out=[];
  for(let i=0;i<l.length;i++)out.push({id:uid(),name:l.length===names.length?names[i]:l.length===1?'친구들':'그림 '+(i+1),line:await putImg(await toBlob(l[i].cv)),paint:null,x:.5+(l[i].x-.5)*.86,y:footOf(b,k),s:l[i].h/mh*z});
- cutFigs(p,()=>false);p.figs=out;}
+ cutFigs(p,f=>f.obj);p.figs=[...out,...p.figs];}
 function cutFigs(p,keep){for(const f of p.figs||[])if(!keep(f)){dropImg(f.paint);dropImg(f.own?null:f.line);}p.figs=(p.figs||[]).filter(keep);}
 /* 고른 모습 그대로 놓기: 나오는 친구와 맞춤 */
 function syncFigs(b,k){const p=slotOf(b,k);if(b.mode!=='line'||b.figs!=='cast')return;const cs=sceneCast(b,p).filter(castLine),want=c=>idOf(castLine(c));
- const ok=f=>cs.some(c=>c.name===f.name&&idOf(f.line)===want(c));if((p.figs||[]).every(ok)&&p.figs.length===cs.length)return;cutFigs(p,ok);const z=({wide:.42,medium:.52,close:.64}[p.shot]||.5);
+ const ok=f=>f.obj||f.extra||cs.some(c=>c.name===f.name&&idOf(f.line)===want(c));if((p.figs||[]).every(ok)&&cs.every(c=>p.figs.some(f=>f.name===c.name)))return;cutFigs(p,ok);const z=({wide:.42,medium:.52,close:.64}[p.shot]||.5);
  cs.forEach((c,i)=>{if(!p.figs.some(f=>f.name===c.name))p.figs.push({id:uid(),name:c.name,own:true,line:castLine(c),paint:null,x:(i+1)/(cs.length+1),y:footOf(b,k),s:Math.min(z,1.15/cs.length)});});save(b);}
 
 /* 색: [이름, 색]. 바깥 원 12 + 안쪽 원 6 */
@@ -358,11 +362,11 @@ async function say(t){hush();if(!t)return;if(TTS){try{await TTS.speak(t,{languag
 const STEPS=['이야기 넣기','책 모양','등장인물','장면과 그림','완성한 책'];
 const remember=()=>{try{sessionStorage.setItem('b2_open',JSON.stringify(S.b?{id:S.b.id,step:S.step,tab:S.tab}:null));}catch(e){}};
 let LEAVE=null;
-function show(...kids){hush();if(LEAVE){const f=LEAVE;LEAVE=null;f();}document.body.classList.remove('paint');document.body.classList.toggle('in',!!S.b||S.step===0&&S.making);document.body.classList.toggle('fin',S.step===4&&!!S.b);
+function show(...kids){hush();closeMenu();if(LEAVE){const f=LEAVE;LEAVE=null;f();}document.body.classList.remove('paint');document.body.classList.toggle('in',!!S.b||S.step===0&&S.making);document.body.classList.toggle('fin',S.step===4&&!!S.b);
  $('#top').replaceChildren(h('span',{class:'t'},S.b?(S.b.title||'제목 없는 책'):'북적북적 2 _ 그림을 그려요'),S.b||S.making?h('button',{class:'ghost',onclick:home},'처음으로'):'');
  app.replaceChildren(...(S.b?[h('nav',{class:'steps','aria-label':'만드는 순서'},STEPS.map((s,i)=>i?h('button',{class:i===S.step?'on':'','aria-current':i===S.step?'step':null,onclick:()=>go(i)},i+'. '+s):null))]:[]),...kids.filter(Boolean));remember();}
 /* 예전 책에 새 칸 채우기 */
-function norm(b){for(const [k,v] of Object.entries({mode:'color',tbox:'box',figs:S.draw||window.claude?'scene':'cast',clip:'hide'}))if(!b[k])b[k]=v;for(const p of [b.cover,b.back,...b.pages])if(!p.figs)p.figs=[];}
+function norm(b){delete b.ko;for(const [k,v] of Object.entries({mode:'color',tbox:'box',figs:S.draw||window.claude?'scene':'cast',clip:'hide'}))if(!b[k])b[k]=v;for(const p of [b.cover,b.back,...b.pages])if(!p.figs)p.figs=[];}
 function go(i){if(S.b){norm(S.b);if(i>2)for(const k of keysOf(S.b))if(k!=='credit')syncFigs(S.b,k);}S.step=i;[home,shape,castScreen,scenes,reader][i]();window.scrollTo(0,0);}
 const next=(i,t)=>h('div',{class:'row'},h('button',{class:'pri big',onclick:()=>go(i)},t));
 const inp=(o,k,a={},after)=>h(a.rows?'textarea':'input',{...a,value:o[k]||'',oninput:e=>{o[k]=e.target.value;save();if(after)after();}});
@@ -374,7 +378,7 @@ function home(){S.b=null;S.step=0;S.making=false;const s1=story1();
    h('div',{class:'row'},h('button',{class:'pri big',onclick:paste},'새 그림책 만들기')),
    h('p',{class:'note'},S.draw?'힉스필드로 바로 그리기: 쓸 수 있어요':window.claude?'힉스필드 연결을 확인하고 있어요…':'이 주소에서는 바로 그리기가 안 돼요. 그림 프롬프트를 복사해 다른 곳에서 그린 뒤 그림 파일을 넣어 주세요.')),h('img',{src:'img/hero_book.png',alt:'책 캐릭터와 토끼'})),
   s1.length?h('section',{class:'stack panel'},h('h3',{},'이 기기에서 만든 이야기 가져오기'),h('div',{class:'booklist'},s1.map(b=>h('div',{},h('button',{class:'o',onclick:()=>from1(b)},h('span',{},b.title||b.topic.text),h('span',{class:'note'},b.pages.length+'쪽')))))):null,
-  S.books.length?h('section',{class:'stack panel'},h('h3',{},'만들던 그림책'),h('div',{class:'booklist'},S.books.map(b=>{const n=b.pages.filter(p=>has(b,p)).length;return h('div',{},h('button',{class:'o',onclick:()=>{S.b=b;S.tab='cover';S.slot=0;go(n===b.pages.length?4:b.cast.some(c=>c.pick)?3:1);resumeJobs();}},h('span',{},b.title||'제목 없는 책'),h('span',{class:'note'},`그림 ${n}/${b.pages.length}쪽`)),
+  S.books.length?h('section',{class:'stack panel'},h('h3',{},'만들던 그림책'),h('div',{class:'booklist'},S.books.map(b=>{const n=b.pages.filter(p=>has(b,p)).length;return h('div',{},h('button',{class:'o',onclick:()=>{S.b=b;S.tab='cover';S.slot=0;go(n===b.pages.length?4:b.cast.some(c=>c.pick)?3:1);resumeJobs();toKorean(b);}},h('span',{},b.title||'제목 없는 책'),h('span',{class:'note'},`그림 ${n}/${b.pages.length}쪽`)),
    h('button',{class:'ghost','aria-label':(b.title||'책')+' 지우기',onclick:async()=>{if(!await ask('이 그림책을 지울까요?',`「${b.title||'제목 없는 책'}」의 글과 그림이 모두 지워지고 되돌릴 수 없어요.`,'지우기'))return;S.books=S.books.filter(x=>x!==b);dirty.delete(b);saveLocal();if(DB)flushing=flushing.then(()=>DB.doc(col()+'/'+b.id).delete()).catch(()=>{});for(const x of [b.cover,b.back,...b.pages,...b.cast]){[x.img,x.old,x.bg,x.bgp,x.line].forEach(dropImg);for(const f of x.figs||[]){dropImg(f.line);dropImg(f.paint);}}home();}},'지우기'));}))):null);}
 function from1(o){const d={title:o.title||'',topic:(o.topic||{}).text||'',pages:[],looks:{},writers:[...new Set(o.pages.map(p=>p.student).filter(Boolean))]};for(const c of (o.setting||{}).cast||[])d.looks[c.name]=[c.look,c.trait].filter(Boolean).join(', ');for(const p of o.pages)d.pages.push(fromScene({...(p.scene||{}),page:p.no,text:p.text},d.looks));open1(d);}
 function open1(d){const b=makeBook(d);S.b=b;S.making=false;S.tab='cover';S.slot=0;save();go(1);toast(`${b.pages.length}쪽, 등장인물 ${b.cast.length}명을 가져왔어요`);toKorean(b);}
@@ -386,11 +390,12 @@ function paste(){S.b=null;S.making=true;const ta=h('textarea',{id:'src',rows:11,
  show(h('div',{class:'stack panel'},h('h2',{},'이야기와 프롬프트 넣기'),h('p',{},'북적북적 1의 완성 화면에서 ‘② 모든 쪽 프롬프트 복사’를 누른 뒤 아래에 붙여 넣어요. ‘① 인물 그림 프롬프트’와 ‘이야기 글’도 이어서 붙이면 인물 생김새와 제목까지 가져와요.'),ta,info,
   h('div',{class:'row'},h('button',{class:'pri big',onclick:()=>{read();if(!d.pages.length)return toast('붙여 넣은 글에서 쪽을 찾지 못했어요');open1(d);}},'이걸로 그림책 만들기'))));ta.focus();}
 /* 영어로 된 장면 설명을 고치기 쉬운 한국어로 */
-async function toKorean(b){const F2=['action','face','friends','objects','extra','place'],need=b.pages.filter(p=>F2.some(k=>/[A-Za-z]{4}/.test(p[k])));const looks=b.cast.filter(c=>/[A-Za-z]{4}/.test(c.look));if(!need.length&&!looks.length)return;const s=SAMPLE||await use('sample');if(!s)return;
- const was=Object.fromEntries(need.map(p=>[p.no,Object.fromEntries(F2.map(k=>[k,p[k]]))]));b.ko=true;
+const KO=new Set();
+async function toKorean(b){if(KO.has(b))return;const F2=['action','face','friends','objects','extra','place'],need=b.pages.filter(p=>F2.some(k=>/[A-Za-z]{4}/.test(p[k])));const looks=b.cast.filter(c=>/[A-Za-z]{4}/.test(c.look));if(!need.length&&!looks.length)return;const s=SAMPLE||await use('sample');if(!s)return;
+ const was=Object.fromEntries(need.map(p=>[p.no,Object.fromEntries(F2.map(k=>[k,p[k]]))]));KO.add(b);
  try{const r=await s.json('그림동화책 장면 설명을 초등학교 선생님이 고치기 쉬운 짧고 쉬운 한국어로 옮겨 줘. 뜻을 더하거나 빼지 말고, 이름은 그대로 두고, 빈 칸은 빈 칸으로 둬. 아래 JSON과 똑같은 꼴의 JSON만 답해.\n'+JSON.stringify({pages:need.map(p=>({no:p.no,...was[p.no]})),looks:looks.map(c=>({name:c.name,look:c.look}))}));
   for(const x of r.pages||[]){const p=b.pages.find(q=>q.no===x.no);if(p&&was[x.no])for(const k of F2)if(x[k]&&p[k]===was[x.no][k])p[k]=clip(x[k],300);}for(const x of r.looks||[]){const c=b.cast.find(q=>q.name===x.name);if(c&&x.look)c.look=clip(x.look,200);}save(b);}catch(e){}
- delete b.ko;if(S.b===b){if(S.step===3)scenes();if(S.step===2)castScreen();}}
+ KO.delete(b);if(S.b===b){if(S.step===3)scenes();if(S.step===2)castScreen();}}
 
 /* 2. 책 모양 */
 function shape(){const b=S.b,cv=h('canvas',{class:'pg'}),cv2=h('canvas',{class:'pg'}),upd=()=>{render(b,'cover',cv);if(b.pages.length)render(b,'0',cv2);};
@@ -434,38 +439,63 @@ const RUN={};/* 그리는 중인 장면: 책id/칸 → 상태 */
 const rk=(b,k)=>b.id+'/'+k;
 const kindOf=k=>k==='cover'?'cover':k==='back'?'back':'page';
 /* 도안에서 아직 없는 것: bg 배경, figs 캐릭터, 이름 = 사진 캐릭터의 도안 */
-function parts(b,k){const p=slotOf(b,k);if(b.mode!=='line')return p.img?[]:['img'];const l=p.bg?[]:['bg'],cs=sceneCast(b,p);if(b.figs==='cast'){if(S.draw)for(const c of cs)if(c.pick==='custom'&&!c.line)l.push('@'+c.name);}else if(cs.length&&!p.figs.length)l.push('figs');return l;}
+function parts(b,k){const p=slotOf(b,k);if(b.mode!=='line')return p.img?[]:['img'];const l=p.bg||p.nobg?[]:['bg'],cs=sceneCast(b,p);if(b.figs==='cast'){if(S.draw)for(const c of cs)if(c.pick==='custom'&&!c.line)l.push('@'+c.name);}else if(cs.length&&!p.figs.some(f=>!f.obj))l.push('figs');return l;}
 function scenes(){const b=S.b,ks=keysOf(b);if(!ks.includes(S.tab))S.tab='cover';const k=S.tab,p=k==='credit'?null:slotOf(b,k),kind=kindOf(k),line=b.mode==='line';if(p)syncFigs(b,k);const cv=h('canvas',{class:'pg'+(line&&p&&p.figs.length?' mv':'')});let t=0;const upd=()=>{clearTimeout(t);t=setTimeout(()=>render(b,k,cv),150);};
  const st=RUN[rk(b,k)],busy=!!(st&&st.busy),left=ks.filter(x=>x!=='credit'&&parts(b,x).length&&!(RUN[rk(b,x)]||{}).busy);
  const texts=()=>!line?[['그림 프롬프트',promptOf(b,p,kind,false)]]:[['배경 도안',bgPrompt(b,p,kind)],...(p.cast.length?[['캐릭터 도안',figPrompt(b,p,false)]]:[])];
  const pr=h('div',{class:'stack'});const showPr=()=>pr.replaceChildren(...texts().map(([n,x])=>h('div',{class:'stack'},h('pre',{},x),h('div',{class:'row'},h('button',{class:'ghost',onclick:()=>copy(x)},n+' 복사')))));const ch=()=>{upd();if(p)showPr();};
  const again=()=>{const y=window.scrollY;scenes();window.scrollTo(0,y);};
- const who=()=>h('div',{class:'lab'},'나오는 친구',h('div',{class:'who'},b.cast.map(c=>{const on=p.cast.includes(c.name);return h('button',{class:on?'on':'','aria-pressed':String(on),onclick:async()=>{const f=line&&b.figs==='cast'&&p.figs.find(x=>x.name===c.name);if(on&&f&&f.paint&&!await ask(`「${c.name}」을(를) 뺄까요?`,'이 쪽에서 칠한 색도 함께 지워져요.','빼기'))return;p.cast=on?p.cast.filter(n=>n!==c.name):[...p.cast,c.name];save();again();}},face(c),c.name);})));
+ const who=()=>h('div',{class:'lab'},'나오는 친구',h('div',{class:'who'},b.cast.map(c=>{const on=p.cast.includes(c.name);return h('button',{class:on?'on':'','aria-pressed':String(on),onclick:async()=>{const mine=x=>!x.obj&&x.name===c.name;if(on&&line&&p.figs.some(x=>mine(x)&&x.paint)&&!await ask(`「${c.name}」을(를) 뺄까요?`,'이 쪽에서 칠한 색도 함께 지워져요.','빼기'))return;p.cast=on?p.cast.filter(n=>n!==c.name):[...p.cast,c.name];if(on&&line){cutFigs(p,x=>!mine(x));if(!p.cast.length&&p.figs.some(x=>!x.obj)&&await ask('남은 캐릭터 도안도 모두 뺄까요?','나오는 친구가 없어요. 이 쪽에 있는 캐릭터 도안과 칠한 색을 지워요.','모두 빼기','그대로 두기'))cutFigs(p,x=>x.obj);}save();again();}},face(c),c.name);})));
  const sel=h('select',{onchange:e=>{p.shot=e.target.value;save();showPr();}},p?Object.entries(SHOT).map(([v,x])=>h('option',{value:v,selected:p.shot===v},x[0])):null);
  const form=k==='credit'?[h('h3',{},'글·그림 쪽'),h('p',{class:'note'},'표지를 넘기면 나오는 쪽이에요. '+(line?'아이가 칠한 캐릭터가':'고른 캐릭터들이')+' 저절로 들어가서 크레딧을 쓰지 않아요.'),lab('책 제목',inp(b,'title',{maxlength:40},upd)),lab('글 쓴 사람',inp(b,'writer',{maxlength:120},upd)),lab('그림 만든 사람',inp(b,'artist',{maxlength:120},upd)),lab('학교·반 이름',inp(b,'org',{maxlength:40},upd)),lab('만든 날',inp(b,'made',{maxlength:30},upd))]
-  :[h('h3',{},labelOf(b,k)),b.ko?h('p',{class:'note'},'장면 설명을 쉬운 한국어로 바꾸고 있어요…'):null,
+  :[h('h3',{},labelOf(b,k)),KO.has(b)?h('p',{class:'note'},'장면 설명을 쉬운 한국어로 바꾸고 있어요…'):null,
    k==='cover'?lab('책 제목',inp(b,'title',{maxlength:40},ch)):lab(k==='back'?'책 소개 글 (비워도 돼요)':'책에 들어갈 문장',inp(p,'text',{rows:3,maxlength:400},ch)),who(),lab('무엇을 하고 있나요?',inp(p,'action',{rows:2,maxlength:300},ch)),
    h('div',{class:'two'},lab('장소',inp(p,'place',{maxlength:60},ch)),lab('보는 거리',sel),lab('표정',inp(p,'face',{maxlength:120},ch)),lab('꼭 들어갈 물건',inp(p,'objects',{maxlength:120},ch))),kind==='page'?lab('친구들의 모습',inp(p,'friends',{maxlength:200},ch)):null,lab('그림에 더 바라는 점',inp(p,'extra',{maxlength:200,placeholder:'예: 하늘에 무지개를 크게'},ch)),
    h('details',{},h('summary',{},'그림 프롬프트 보기'),pr)];
  const file=f=>pickFile(async x=>{try{await f(await shrink(x));}catch(e){toast(e&&e.ko||'이 파일은 그림으로 열 수 없어요');}});
  const colorBtns=()=>[S.draw?h('button',{class:'pri big',disabled:busy,onclick:()=>p.job&&!p.img?drawOne(b,k):redraw(b,k)},p.job&&!p.img?'그림 다시 가져오기':p.img?'다시 그리기 (0.5크레딧)':'이 장면 그리기 (0.5크레딧)'):h('button',{class:'pri big',onclick:()=>copy(promptOf(b,p,kind,false))},'그림 프롬프트 복사'),
    h('button',{onclick:()=>file(bl=>setImg(b,k,bl,''))},'그림 파일 넣기'),p.old?h('button',{class:'ghost',onclick:()=>{[p.img,p.old]=[p.old,p.img];save();scenes();}},'앞 그림으로 바꾸기'):null];
- const lineBtns=()=>{const m=parts(b,k),wait=p.bjob||p.fjob,redo=async part=>{const painted=part==='bg'?p.bgp:p.figs.some(f=>f.paint);if(!await ask(part==='bg'?'배경 도안을 다시 그릴까요?':'캐릭터 도안을 다시 그릴까요?',(painted?'지금 칠한 색은 지워지고 되돌릴 수 없어요. ':'')+'0.5크레딧을 써요.','다시 그리기'))return;drawLine(b,k,[part]);};
-  return [has(b,p)?h('button',{class:'pri big',onclick:()=>paintScreen(b,k,'')},'색칠하기'):null,S.draw&&m.length?h('button',{class:has(b,p)?'':'pri big',disabled:busy,onclick:()=>drawLine(b,k,m)},wait?'도안 다시 가져오기':`${has(b,p)?'빠진 도안':'이 장면 도안'} 그리기 (${m.length*.5}크레딧)`):null,
-   S.draw&&p.bg?h('button',{class:'ghost',disabled:busy,onclick:()=>redo('bg')},'배경 다시'):null,S.draw&&b.figs==='scene'&&p.figs.length&&p.cast.length?h('button',{class:'ghost',disabled:busy,onclick:()=>redo('figs')},'캐릭터 다시'):null,
-   S.draw?null:h('button',{class:has(b,p)?'':'pri',onclick:()=>copy(bgPrompt(b,p,kind))},'배경 도안 프롬프트 복사'),
-   h('button',{class:'ghost',onclick:()=>file(async bl=>{dropImg(p.bg);dropImg(p.bgp);p.bgp=null;p.bg=await putImg(bl);save(b);scenes();})},'배경 파일 넣기'),b.figs==='scene'?h('button',{class:'ghost',onclick:()=>file(async bl=>{await placeFigs(b,k,await blobImg(bl),p.cast);save(b);scenes();})},'캐릭터 파일 넣기'):null];};
+ const lineBtns=()=>{const m=parts(b,k),bare=p.nobg||!p.bg,wait=p.bjob||p.fjob,redo=async part=>{const painted=part==='bg'?p.bgp:p.figs.some(f=>f.paint);if(!await ask(part==='bg'?'배경 도안을 다시 그릴까요?':'캐릭터 도안을 다시 그릴까요?',(painted?'지금 칠한 색은 지워지고 되돌릴 수 없어요. ':'')+'0.5크레딧을 써요.','다시 그리기'))return;drawLine(b,k,[part]);};
+  return [p.figs.length||p.bg&&!p.nobg?h('button',{class:'pri big',onclick:()=>paintScreen(b,k,'')},'색칠하기'):null,S.draw&&m.length?h('button',{class:has(b,p)?'':'pri big',disabled:busy,onclick:()=>drawLine(b,k,m)},wait?'도안 다시 가져오기':`${has(b,p)?'빠진 도안':'이 장면 도안'} 그리기 (${m.length*.5}크레딧)`):null,
+   h('button',{disabled:busy,onclick:()=>objMaker(b,k)},p.ojob?'물건 다시 가져오기':'+ 물건 그려 넣기'),h('button',{class:'ghost','aria-pressed':String(!!p.nobg),onclick:()=>{p.nobg=!p.nobg;save();scenes();}},p.nobg?'배경 다시 넣기':'배경 빼기 (흰 바탕)'),S.draw&&!bare?h('button',{class:'ghost',disabled:busy,onclick:()=>redo('bg')},'배경 다시'):null,S.draw&&b.figs==='scene'&&p.figs.some(f=>!f.obj)&&p.cast.length?h('button',{class:'ghost',disabled:busy,onclick:()=>redo('figs')},'캐릭터 다시'):null,
+   S.draw||p.nobg?null:h('button',{class:has(b,p)?'':'pri',onclick:()=>copy(bgPrompt(b,p,kind))},'배경 도안 프롬프트 복사'),
+   h('button',{class:'ghost',onclick:()=>file(async bl=>{dropImg(p.bg);dropImg(p.bgp);p.bgp=null;p.nobg=false;p.bg=await putImg(bl);save(b);scenes();})},'배경 파일 넣기'),b.figs==='scene'?h('button',{class:'ghost',onclick:()=>file(async bl=>{await placeFigs(b,k,await blobImg(bl),p.cast);save(b);scenes();})},'캐릭터 파일 넣기'):null];};
  /* 캐릭터 자리 옮기기 */
  let fi=Math.min(S.fig||0,p?Math.max(0,p.figs.length-1):0),raf=0;const quick=()=>{if(raf)return;raf=requestAnimationFrame(async()=>{await render(b,k,cv);raf=0;});};
- const size=h('div',{class:'row'});const showSize=()=>{const f=p.figs[fi];if(!f)return;size.replaceChildren(h('span',{class:'note grow'},`「${f.name}」 끌어서 옮겨요`),h('button',{class:'ghost',onclick:()=>{f.s=Math.min(1.1,f.s*1.12);save();quick();}},'크게'),h('button',{class:'ghost',onclick:()=>{f.s=Math.max(.12,f.s/1.12);save();quick();}},'작게'));};
- if(line&&p&&p.figs.length){showSize();let dr=null;const at=e=>{const r=cv.getBoundingClientRect(),z=kind==='page'&&b.tpos==='below'?.76:1;return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height/z];};
-  cv.addEventListener('pointerdown',e=>{const [x,y]=at(e),q=p._hit||[];for(let i=q.length-1;i>=0;i--)if(q[i]&&x>=q[i].x&&x<=q[i].x+q[i].w&&y>=q[i].y&&y<=q[i].y+q[i].h){fi=S.fig=i;dr={x,y,f:p.figs[i],a:p.figs[i].x,b:p.figs[i].y};try{cv.setPointerCapture(e.pointerId);}catch(_){}showSize();break;}});
-  cv.addEventListener('pointermove',e=>{if(!dr)return;const [x,y]=at(e);dr.f.x=Math.max(0,Math.min(1,dr.a+x-dr.x));dr.f.y=Math.max(.15,Math.min(1.2,dr.b+y-dr.y));quick();});const up=()=>{if(dr){dr=null;save(b);}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);}
+ const size=h('div',{class:'row'});const showSize=()=>{const f=p.figs[fi];if(!f)return;size.replaceChildren(h('span',{class:'note grow'},`「${f.name}」 끌어서 옮기고, 꾹 누르면 지우기·복사가 나와요`),h('button',{class:'ghost',onclick:()=>{f.s=Math.min(1.1,f.s*1.12);save();quick();}},'크게'),h('button',{class:'ghost',onclick:()=>{f.s=Math.max(.12,f.s/1.12);save();quick();}},'작게'));};
+ if(line&&p){if(p.figs.length)showSize();let dr=null,lp=0;const at=e=>{const r=cv.getBoundingClientRect(),z=kind==='page'&&b.tpos==='below'?.76:1;return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height/z];};
+  const hitAt=(x,y)=>{const q=p._hit||[];for(let i=q.length-1;i>=0;i--)if(q[i]&&x>=q[i].x&&x<=q[i].x+q[i].w&&y>=q[i].y&&y<=q[i].y+q[i].h)return i;return -1;};
+  const menu=(e,x,y)=>{clearTimeout(lp);if(dr&&dr.moved)save(b);dr=null;const i=hitAt(x,y);if(i>=0){fi=S.fig=i;showSize();}figMenu(b,k,p.figs[i],x,y,e.clientX,e.clientY);};
+  cv.addEventListener('contextmenu',e=>{e.preventDefault();if(!$('.fm')&&e.pointerType!=='touch')menu(e,...at(e));});
+  cv.addEventListener('pointerdown',e=>{if(e.button||!e.isPrimary)return;const [x,y]=at(e),i=hitAt(x,y);dr={x,y,cx:e.clientX,cy:e.clientY,moved:false,f:null};if(i>=0){fi=S.fig=i;Object.assign(dr,{f:p.figs[i],a:p.figs[i].x,b:p.figs[i].y});try{cv.setPointerCapture(e.pointerId);}catch(_){}showSize();}clearTimeout(lp);lp=setTimeout(()=>menu(e,x,y),600);});
+  cv.addEventListener('pointermove',e=>{if(!dr)return;if(!dr.moved){if(Math.hypot(e.clientX-dr.cx,e.clientY-dr.cy)<10)return;dr.moved=true;clearTimeout(lp);}if(!dr.f)return;const [x,y]=at(e);dr.f.x=Math.max(0,Math.min(1,dr.a+x-dr.x));dr.f.y=Math.max(.15,Math.min(1.2,dr.b+y-dr.y));quick();});
+  const up=()=>{clearTimeout(lp);if(dr&&dr.moved&&dr.f)save(b);dr=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);}
  const act=!p?null:h('div',{class:'stack'},line&&p.figs.length?size:null,busy?h('div',{class:'busy',role:'status'},h('i'),(line?'도안을':'그림을')+' 그리고 있어요. 다른 쪽을 고쳐도 돼요'):null,st&&st.err?h('div',{class:'err',role:'alert'},st.err):null,h('div',{class:'row'},line?lineBtns():colorBtns()));
  show(h('div',{class:'row'},h('h2',{class:'grow'},line?'도안을 만들고 색칠해요':'장면을 고치고 그림을 그려요'),S.draw&&left.length?h('button',{onclick:()=>drawAll(b,left)},`남은 ${line?'도안':'그림'} 모두 그리기 (${left.length}쪽)`):null,h('button',{class:'pri',onclick:()=>go(4)},'책 보기')),
   h('div',{class:'tabs'},ks.map(x=>{const q=x==='credit'?null:slotOf(b,x),r=RUN[rk(b,x)],d=q&&has(b,q);return h('button',{class:(x===k?'on ':'')+(!q||d?'done':''),onclick:()=>{S.tab=x;S.fig=0;scenes();}},labelOf(b,x)+(r&&r.busy?' …':d?' ✓':''));})),
   h('div',{class:'edit'},h('div',{class:'stack pv'},cv,act),h('div',{class:'panel stack'},form)));render(b,k,cv);if(p)showPr();const on=$('.tabs .on');if(on)on.parentElement.scrollLeft=on.offsetLeft-120;}
 const blobImg=bl=>new Promise((r,j)=>{const u=URL.createObjectURL(bl),i=new Image();i.onload=()=>r(i);i.onerror=()=>j(new Error('img'));i.src=u;});
+/* 꾹 누르면 나오는 메뉴: 삭제, 복사, 붙여넣기 */
+let CB=null;/* 복사해 둔 캐릭터(다른 쪽에도 붙일 수 있음) */
+const redrawScene=b=>{if(S.b===b&&S.step===3&&!PAINTING){const y=window.scrollY;scenes();window.scrollTo(0,y);}};
+const blobOf=async ref=>{const i=ref&&await loadImg(ref);return i?toBlob(copyOf(i)):null;};
+function closeMenu(){document.querySelectorAll('.fm').forEach(x=>x.remove());removeEventListener('pointerdown',menuOut,true);removeEventListener('scroll',closeMenu,true);removeEventListener('keydown',menuEsc,true);}
+const menuOut=e=>{if(!(e.target.closest&&e.target.closest('.fm')))closeMenu();},menuEsc=e=>{if(e.key==='Escape')closeMenu();};
+function figMenu(b,k,f,x,y,cx,cy){closeMenu();const run=g=>()=>{closeMenu();g();};if(!f&&!CB)return;
+ const m=h('div',{class:'fm',role:'group','aria-label':'캐릭터 메뉴'},f?h('b',{},f.name):null,f?h('button',{onclick:run(()=>copyFig(b,f))},'복사'):null,CB?h('button',{onclick:run(()=>pasteFig(b,k,f?null:[x,y]))},`붙여넣기 (${CB.name})`):null,f?h('button',{onclick:run(()=>{const p=slotOf(b,k);p.figs=[...p.figs.filter(z=>z!==f),f];S.fig=p.figs.length-1;save(b);redrawScene(b);})},'맨 앞으로'):null,f?h('button',{class:'del',onclick:run(()=>delFig(b,k,f))},'삭제'):null);
+ document.body.append(m);const r=m.getBoundingClientRect();m.style.left=Math.max(8,Math.min(innerWidth-r.width-8,cx+14))+'px';m.style.top=Math.max(8,Math.min(innerHeight-r.height-8,cy-r.height/2))+'px';
+ addEventListener('pointerdown',menuOut,true);addEventListener('scroll',closeMenu,true);addEventListener('keydown',menuEsc,true);}
+async function copyFig(b,f){const line=typeof f.line==='string'?f.line:await blobOf(f.line);if(!line)return toast('복사하지 못했어요');CB={name:f.name,obj:!!f.obj,own:typeof line==='string',s:f.s,x:f.x,y:f.y,line,paint:await blobOf(f.paint)};toast('복사했어요. 그림의 빈 곳이나 다른 쪽을 꾹 눌러 붙여 넣어요',4000);}
+async function pasteFig(b,k,at){const p=slotOf(b,k),c=CB;if(!c)return;const f={id:uid(),name:c.name,line:typeof c.line==='string'?c.line:await putImg(c.line),paint:c.paint?await putImg(c.paint):null,s:c.s,x:at?at[0]:Math.min(.95,c.x+.12),y:at?Math.min(1.2,at[1]+c.s/2):c.y,extra:true};if(c.obj)f.obj=true;
+ p.figs.push(f);if(!c.obj&&b.cast.some(q=>q.name===c.name)&&!p.cast.includes(c.name))p.cast.push(c.name);S.fig=p.figs.length-1;save(b);redrawScene(b);toast('붙여 넣었어요');}
+/* 삭제: 잠깐 동안은 되돌릴 수 있게 그림 파일은 나중에 지움 */
+function delFig(b,k,f){const p=slotOf(b,k),i=p.figs.indexOf(f),was=[...p.cast];if(i<0)return;p.figs=p.figs.filter(x=>x!==f);if(!f.obj&&!p.figs.some(x=>x.name===f.name))p.cast=p.cast.filter(n=>n!==f.name);if(!p.figs.some(x=>!x.obj))p.cast=[];S.fig=0;save(b);redrawScene(b);
+ const t=setTimeout(()=>{dropImg(f.paint);if(!f.own)dropImg(f.line);},9000);toast(`「${f.name}」 지웠어요`,8000,['되돌리기',()=>{clearTimeout(t);p.figs.splice(i,0,f);p.cast=was;save(b);redrawScene(b);}]);}
+/* 물건 하나만 흰 바탕에 그려서 끌어 옮길 수 있게 넣기 */
+async function placeObj(b,k,img,name){const p=slotOf(b,k),l=splitFigs(img,true)[0];if(!l)throw {ko:'그림에서 물건을 찾지 못했어요. 다시 그려 주세요'};p.figs.push({id:uid(),name,obj:true,line:await putImg(await toBlob(l.cv)),paint:null,x:.5,y:footOf(b,k)-.04,s:.42});S.fig=p.figs.length-1;}
+function objMaker(b,k){const p=slotOf(b,k);if(p.ojob)return drawLine(b,k,['obj']);const ta=h('input',{maxlength:80,placeholder:'예: 뚜껑이 있는 나무 상자 하나'}),need=()=>{const t=ta.value.trim();if(!t)toast('무엇을 그릴지 적어 주세요');return t;};
+ const d=dialog(h('h3',{},'물건 그려 넣기'),h('p',{},'적은 물건 하나만 흰 바탕에 도안으로 그려요. 캐릭터처럼 끌어서 옮기고, 꾹 눌러 지우거나 복사할 수 있어요.'),lab('무엇을 그릴까요?',ta),h('div',{class:'row'},S.draw?h('button',{class:'pri',onclick:()=>{const t=need();if(!t)return;p.otext=t;save(b);d.close();drawLine(b,k,['obj']);}},'그리기 (0.5크레딧)'):h('button',{class:'pri',onclick:()=>{const t=need();if(t)copy(objPrompt(t));}},'프롬프트 복사'),
+  h('button',{onclick:()=>pickFile(async f=>{try{await placeObj(b,k,await blobImg(await shrink(f)),clip(ta.value,10)||'물건');save(b);d.close();redrawScene(b);}catch(e){toast(e&&e.ko||'이 파일은 그림으로 열 수 없어요');}})},'그림 파일 넣기'),h('button',{class:'ghost',onclick:()=>d.close()},'닫기')));}
 async function setImg(b,k,blob,job){const p=slotOf(b,k),ref=await putImg(blob);if(p.old)dropImg(p.old);p.old=p.img;p.img=ref;p.job=job||'';save(b);if(S.b===b&&S.step===3&&!PAINTING&&(S.tab===k||!typing()))scenes();}
 const typing=()=>/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'');
 function redraw(b,k){const p=slotOf(b,k);p.job='';return drawOne(b,k);}
@@ -478,7 +508,7 @@ async function drawOne(b,k){if(b.mode==='line')return drawLine(b,k,parts(b,k));c
 /* 흰 도안: 배경(bjob)과 캐릭터(fjob)를 따로 그림. 번호가 남아 있으면 이어서 받아 옴 */
 async function drawLine(b,k,todo){const p=slotOf(b,k),id=rk(b,k),kind=kindOf(k);if((RUN[id]||{}).busy||!todo.length)return;RUN[id]={busy:true};refresh(b,k);
  const one=async(o,jf,start,done)=>{try{if(!o[jf]){o[jf]=await start();save(b);}const im=await blobImg(await collect(o[jf]));await done(im);o[jf]='';save(b);}catch(e){if(e&&e.dead){o[jf]='';save(b);}throw e;}};
- const rs=await Promise.allSettled(todo.map(x=>x==='bg'?one(p,'bjob',()=>submit(bgPrompt(b,p,kind),kind==='page'?genRatio(b):b.ratio,[],'illustration'),async im=>{const ref=await putImg(await toBlob(copyOf(im)));dropImg(p.bg);dropImg(p.bgp);p.bg=ref;p.bgp=null;})
+ const rs=await Promise.allSettled(todo.map(x=>x==='obj'?one(p,'ojob',()=>submit(objPrompt(p.otext),'1:1',[],'illustration'),im=>placeObj(b,k,im,clip(p.otext,10))):x==='bg'?one(p,'bjob',()=>submit(bgPrompt(b,p,kind),kind==='page'?genRatio(b):b.ratio,[],'illustration'),async im=>{const ref=await putImg(await toBlob(copyOf(im)));dropImg(p.bg);dropImg(p.bgp);p.bg=ref;p.bgp=null;})
   :x==='figs'?one(p,'fjob',async()=>{const cs=sceneCast(b,p),refs=await refsOf(cs,true);p.fcast=cs.map(c=>c.name);return submit(figPrompt(b,p,refs.length>0),'4:3',refs,'characters');},im=>placeFigs(b,k,im,p.fcast||p.cast))
   :(()=>{const c=b.cast.find(q=>'@'+q.name===x);return c.line?null:one(c,'ljob',()=>submit(soloPrompt(c,!!c.job),'1:1',c.job?[c.job]:[],'characters'),async im=>{const l=splitFigs(im);if(!l.length)throw {ko:'캐릭터 도안을 다시 그려 주세요'};c.line=await putImg(await toBlob(l.sort((a,z)=>z.h-a.h)[0].cv));});})()));
  const bad=rs.find(r=>r.status==='rejected');RUN[id]=bad?{err:why(bad.reason)}:{};save(b);refresh(b,k);}
@@ -490,11 +520,11 @@ async function drawAll(b,ks){let bal='';try{const c=data(await hf('balance',{}))
  const q=[...ks];
  if(b.mode==='line'&&b.figs==='cast')for(const c of b.cast){const k=ks.find(k=>parts(b,k).includes('@'+c.name));if(k)await drawLine(b,k,['@'+c.name]);}
  const one=async()=>{while(q.length){const k=q.shift();await drawOne(b,k);if(/크레딧|커넥터|로그인|허용/.test((RUN[rk(b,k)]||{}).err||''))q.length=0;}};await Promise.all([one(),one(),one()]);const n=ks.filter(k=>parts(b,k).length).length;toast(n?`${n}쪽은 아직 못 그렸어요. 그 쪽을 눌러 확인해 주세요`:b.mode==='line'?'도안을 모두 그렸어요! 이제 색칠해요':'그림을 모두 그렸어요!',5000);}
-function resumeJobs(){if(!S.draw||!S.b)return;const b=S.b;for(const k of keysOf(b)){if(k==='credit')continue;const p=slotOf(b,k);if(b.mode==='line'){const l=[p.bjob&&'bg',p.fjob&&'figs'].filter(Boolean);if(l.length)drawLine(b,k,l);}else if(p.job&&p.wait)drawOne(b,k);}}
+function resumeJobs(){if(!S.draw||!S.b)return;const b=S.b;for(const k of keysOf(b)){if(k==='credit')continue;const p=slotOf(b,k);if(b.mode==='line'){const l=[p.bjob&&'bg',p.fjob&&'figs',p.ojob&&'obj'].filter(Boolean);if(l.length)drawLine(b,k,l);}else if(p.job&&p.wait)drawOne(b,k);}}
 
 /* 색칠하기 화면: t는 'bg' 또는 캐릭터 id */
 let PAINTING=false;const PEN={tool:'pen',col:0,size:1};const SIZES=[16,40,80];
-async function paintScreen(b,k,t,back){const p=slotOf(b,k),list=[...(p.bg?[{id:'bg',name:'배경'}]:[]),...p.figs];const T=list.find(x=>x.id===t)||list.find(x=>x.id!=='bg'&&!x.paint)||list[0];if(!T)return;t=T.id;back=back||(()=>go(3));if(back)RDK=k;
+async function paintScreen(b,k,t,back){const p=slotOf(b,k),list=[...(p.bg&&!p.nobg?[{id:'bg',name:'배경'}]:[]),...p.figs];const T=list.find(x=>x.id===t)||list.find(x=>x.id!=='bg'&&!x.paint)||list[0];if(!T)return;t=T.id;back=back||(()=>go(3));if(back)RDK=k;
  const isBg=t==='bg',ref=isBg?p.bg:T.line,cur=()=>isBg?p.bgp:T.paint,l=await lineOf(ref,!isBg);if(!l)return toast('도안을 불러오지 못했어요');
  const dk=`d_${b.id}_${k}_${t}`,draft=await idbDo('readonly',s=>s.get(dk)),pc=mk(l.w,l.h),g=pc.getContext('2d',{willReadFrequently:true});const old=draft?await blobImg(draft).catch(()=>null):await loadImg(cur());if(old)g.drawImage(old,0,0,l.w,l.h);let changed=!!draft;
  const ic=mk(l.w,l.h);ic.getContext('2d').drawImage(l.ink,0,0);let veil=null;if(!isBg&&b.clip!=='keep'){veil=mk(l.w,l.h);const v=veil.getContext('2d');v.fillStyle='#fff';v.fillRect(0,0,l.w,l.h);v.globalCompositeOperation='destination-out';v.drawImage(l.mask,0,0);}
