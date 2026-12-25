@@ -269,7 +269,7 @@ const gemBlock=m=>{const o=gemBlocked();o[m]=Date.now()+6*3600e3;try{localStorag
 const gemThink=(m,tier)=>m==='gemini-3.5-flash-lite'&&tier!=='quick'&&tier?{thinkingConfig:{thinkingLevel:'medium'}}:{};
 async function gemJson(prompt,tier){let think=true;const key=gemKey();const models=tier==='outline'?['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-flash-latest']:GEM_MODELS; /* 이야기 길은 한 번만 만드니 더 좋은 모델부터 */if(!key){AI_ERR='키 없음';throw new Error('no-ai');}let last=null;
  const blk=gemBlocked();
- for(const m of models){if(blk[m]&&blk[m]>Date.now())continue;for(let a=0;a<2;a++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),m==='gemini-3.8-flash'?50000:35000);
+ for(const m of models){if(blk[m]&&blk[m]>Date.now())continue;for(let a=0;a<2;a++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),m==='gemini-3.8-flash'&&tier==='outline'?90000:35000);
   try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt+'\n\n답은 JSON 하나만 써.'}]}],generationConfig:{responseMimeType:'application/json',temperature:0.9,...(think?gemThink(m,tier):{})}})});
    if(!r.ok){const e=new Error('gemini '+r.status);e.status=r.status;if(r.status===429){const tx=await r.text().catch(()=>'');e.daily=/per day/i.test(tx);const w=tx.match(/retry in ([\d.]+)s/);e.wait=w?+w[1]:0;}throw e;}
@@ -311,7 +311,7 @@ function head(b,page){const st=b.setting||{},cast=st.cast||[];const traits=cast.
 ${traits?`- 그림 특징(${traits})은 그림에 쓰는 정보야. 글에서 꺼내지 말고, 어긋나는 행동만 시키지 마.\n`:''}${isTale(b)?`- 상상 동화야: ${b.magic?'정해 둔 신기한 일만 쓰고 새 마법은 만들지 마.':'주제와 이어지는 신기한 일 하나가 이야기의 씨앗이 돼. 무섭지 않게, 주제에서 벗어나지 않게.'}`:'- 생활 이야기야: 실제로 있을 법한 일로만. 마법·먼 곳 모험·엉뚱한 새 사건 금지. 안전·생활 주제는 바른 수칙과 순서만.'}
 ${WRITE_RULES}
 책 정보: 주제 ${b.topic.text} / 배우거나 느꼈으면 하는 것 ${b.topic.goal||'(없음)'} (끝에서 이야기로 느끼게 하고, 인물이 교훈처럼 말하지 마) / 전체 ${b.total}쪽${b.topic.must?'\n꼭 넣을 내용·장면(이 순서로): '+mustList(b).join(' → '):''}${b.topic.avoid?'\n빼야 할 내용(절대 넣지 마): '+b.topic.avoid:''}
-${b.plot?'이야기 줄기(벗어나지 마): '+b.plot+'\n':''}${b.goal?'주인공의 바람(끝에서 이루어짐): '+b.goal+'\n':''}${b.things&&b.things.length?'이야기 물건(이름과 순서를 바꾸지 마): '+b.things.join(' / ')+'\n':''}${b.magic?'신기한 일: '+b.magic+'\n':''}${b.refrain?'되풀이 말(책 전체에 2~3번, 어울리는 장면에서만): '+b.refrain+'\n':''}${page?`등장인물: ${cast.map(c=>c.name).join(', ')||st.name||'(아직)'}`:`등장인물 ${cast.length}명(모두 이야기에 나와야 해, 이름 그대로): ${cast.map(c=>`${c.name}(${(c.intro||'').replace(/[.。\s]+$/,'')}${c.look?'; 생김새 '+c.look:''}${c.trait?'; 그림 특징 '+c.trait:''})`).join(' / ')}`}
+${b.plot?'이야기 줄기(벗어나지 마): '+b.plot+'\n':''}${b.goal?'주인공의 바람(끝에서 이루어짐): '+b.goal+'\n':''}${b.things&&b.things.length?'이야기 물건(이름과 순서를 바꾸지 마): '+b.things.join(' / ')+'\n':''}${b.magic?'신기한 일: '+b.magic+'\n':''}${b.refrain?'되풀이 말(책 전체에 2~3번, 어울리는 장면에서만): '+b.refrain+'\n':''}${page?`등장인물: ${cast.map(c=>c.name).join(', ')||st.name||'(아직)'}`:!cast.length?'등장인물: (아직 없음)':`등장인물 ${cast.length}명(모두 이야기에 나와야 해, 이름 그대로): ${cast.map(c=>`${c.name}(${(c.intro||'').replace(/[.。\s]+$/,'')}${c.look?'; 생김새 '+c.look:''}${c.trait?'; 그림 특징 '+c.trait:''})`).join(' / ')}`}
 주인공: ${st.hero==='__all'?'모두(한 사람만 돋보이지 않게 고루)':st.name||'(아직)'} / 시작 장소 ${st.place||'(아직)'}
 인물 사이와 말투: ${b.talk||TALK}${b.state?'\n'+stateTxt(b):''}`;}
 const isTale=b=>((b.topic&&b.topic.mode)||'tale')==='tale';
@@ -351,7 +351,7 @@ function fixCast(b){const names=castNames(b);if(!names.length||!b.outline.length
  b.outline.forEach(o=>{let f=names.includes(o.focus)&&o.cast.includes(o.focus)?o.focus:null;
   if(!f||used[f]>Math.min(...o.cast.map(n=>used[n]))+1){f=(o.new&&o.new[0])||[...o.cast].sort((a,z)=>used[a]-used[z])[0];}
   o.focus=f||'';if(f)used[f]++;});}
-const castTxt=o=>!o?'':[o.must?`이번 쪽에 꼭 일어날 일: ${o.must}`:'',o.cast&&o.cast.length?`함께 있는 인물(모두 글에 적을 필요는 없음): ${o.cast.join(', ')}`:'',o.new&&o.new.length?`이번 쪽에 처음 나오는 인물: ${o.new.join(', ')} (이번 일을 하면서 자연스럽게 나와. '친구 ○○'처럼 누구인지만 알려 주고, 좋아하는 것이나 상관없는 물건은 붙이지 마)`:'',o.focus?`이번 쪽 중심 인물: ${o.focus} (이번 일을 이 인물이 해)`:''].filter(Boolean).join('\n');
+const castTxt=o=>!o?'':[o.why?`앞 쪽과 이어지는 까닭: ${o.why}`:'',o.must?`이번 쪽에 꼭 일어날 일: ${o.must}`:'',o.cast&&o.cast.length?`함께 있는 인물(모두 글에 적을 필요는 없음): ${o.cast.join(', ')}`:'',o.new&&o.new.length?`이번 쪽에 처음 나오는 인물: ${o.new.join(', ')} (이번 일을 하면서 자연스럽게 나와. '친구 ○○'처럼 누구인지만 알려 주고, 좋아하는 것이나 상관없는 물건은 붙이지 마)`:'',o.focus?`이번 쪽 중심 인물: ${o.focus} (이번 일을 이 인물이 해)`:''].filter(Boolean).join('\n');
 const pagesTxt=b=>b.pages.map(p=>`${p.no}쪽: ${p.text}`).join('\n')||'(아직 없음)';
 
 /* ===== 화면 틀 ===== */
@@ -440,7 +440,7 @@ function runPractice(s){top({title:'연습(기록 안 남아요)',stu:s,undo:tea
 /* ===== 새 책: 주제 ===== */
 function newBook(){return {id:uid(),created:Date.now(),updated:Date.now(),total:S.settings.total,topic:null,setting:{},outline:[],pages:[],cur:null,done:false,order:S.settings.students.map(s=>s.id)};}
 function startBook(){S.book=newBook();topicScreen();}
-function resume(b){S.book=b;if(!b.topic)return topicScreen();if(!b.setting.confirmed)return settingFlow(0);if(b.pages.length>=b.total)return finishBook();turnScreen();}
+function resume(b){S.book=b;if(!b.topic)return topicScreen();if(!b.setting.confirmed)return b.planSig?confirmSetting():topicScreen();if(b.pages.length>=b.total)return finishBook();turnScreen();}
 function stepsBar(i){return h('div',{class:'steps'},['주제','등장인물','장소','확인'].map((t,k)=>h('span',{class:k===i?'on':''},t)));}
 function topicScreen(){const b=S.book;top({title:'새 이야기',undo:home});const t=b.topic||{};document.body.classList.add('topic');
  const F=[['tText','이야기 주제 (꼭 적어요)','예) 친구 생일에 깜짝 선물을 준비해요',t.text,1,60],
@@ -453,14 +453,18 @@ function topicScreen(){const b=S.book;top({title:'새 이야기',undo:home});con
    h('label',{class:'row',style:'font-weight:700'},h('input',{type:'radio',name:'tMode',checked:mode===v,style:'width:24px;height:24px;min-height:0',onchange:()=>{mode=v;}}),l,h('span',{class:'note',style:'font-weight:400;color:#555'},d))));
  const field=([id,lb,ph,v,rows,max])=>h('label',{class:'stack',style:'gap:6px;font-weight:700'},lb,
    rows>1?h('textarea',{id,rows,maxlength:max,placeholder:ph,style:'width:100%'},v||''):h('input',{id,maxlength:max,placeholder:ph,value:v||'',style:'width:100%;font-size:20px'}));
- const go=()=>{const g=id=>$('#'+id).value.trim();const text=g('tText');if(!text){toast('이야기 주제를 적어 주세요');$('#tText').focus();return;}
+ /* auto: AI가 등장인물·장소·쪽마다 할 일을 한꺼번에 제안 / 아니면 하나씩 직접 정하기 */
+ const go=auto=>{const g=id=>$('#'+id).value.trim();const text=g('tText');if(!text){toast('이야기 주제를 적어 주세요');$('#tText').focus();return;}
   b.topic={big:'free',bigT:'자유주제',text:clip(text,60),goal:clip(g('tGoal'),120),must:clip(g('tMust'),300),avoid:clip(g('tAvoid'),120),pack:'',mode};
-  const o=b.setting||{};b.setting=o.cast?{cast:o.cast,chat:o.chat,hero:o.hero}:{};saveBook(b);settingFlow(0);};
+  /* 선생님이 직접 정한 인물은 두고, AI가 제안했던 것은 새 주제에 맞게 다시 */const o=b.setting||{};b.setting=o.cast&&o.cast.length&&!o.aiCast?{cast:o.cast,chat:o.chat,hero:o.hero}:{};if(b.setting.cast)applyCast(b);clearPlan(b);saveBook(b);
+  if(auto&&S.settings.ai&&AI_OK())return makePlan();
+  if(auto)toast('이야기 요정(AI)이 연결되지 않아서 하나씩 직접 정해요',3000);castScreen();};
  show('topic',stepsBar(0),h('div',{class:'ask'},h('h2',{},'어떤 이야기를 만들까요?')),
-  h('p',{class:'note'},'선생님이 학생들과 이야기 나눈 주제를 자세히 적어 주세요. 자세히 적을수록 이야기 요정이 주제에 맞는 선택지를 만들어요. 주제만 적어도 시작할 수 있어요.'),
-  h('div',{class:'panel stack'},F.map(field)),modeBox,
+  h('p',{class:'note'},'선생님이 학생들과 이야기 나눈 주제를 적어 주세요. 주제 한 줄만 적으면 이야기 요정이 등장인물, 장소, 쪽마다 일어날 일을 한꺼번에 제안해요. 마음에 안 드는 것만 고치면 돼요.'),
+  h('div',{class:'panel stack'},field(F[0])),
+  h('details',{open:!!(t.goal||t.must||t.avoid),style:'margin-top:12px'},h('summary',{style:'font-weight:700;font-size:18px;padding:12px;cursor:pointer'},'더 자세히 정하기 (안 적어도 돼요)'),h('div',{class:'panel stack'},F.slice(1).map(field)),modeBox),
   S.settings.ai?null:h('p',{class:'note'},'지금 이야기 요정(AI)이 꺼져 있어요. 꺼져 있으면 주제와 상관없는 일반 문장이 나와요. 교사 설정에서 켜 주세요.'),
-  h('div',{class:'extras'},h('button',{class:'pri big',onclick:go},'이 주제로 시작해요')));
+  h('div',{class:'extras'},h('button',{class:'pri big',onclick:()=>go(true)},'✨ AI가 이야기 준비하기'),h('button',{class:'big',onclick:()=>go(false)},'하나씩 직접 정하기')));
  setTimeout(()=>$('#tText')?.focus(),50);}
 const mustList=b=>String(b.topic.must||'').split('\n').map(x=>x.replace(/^[-·•\d.)\s]+/,'').trim()).filter(Boolean);
 
@@ -542,7 +546,7 @@ function castScreen(){const b=S.book,st=b.setting;st.cast=st.cast||[];st.chat=st
   h('p',{class:'note'},'등장인물의 이름, 특징(소개), 그릴 특징을 아래에 직접 적어요. 더한 뒤에도 고칠 수 있어요. 이름이 떠오르지 않으면 ‘AI가 이름 짓기’를 눌러요. 특징을 먼저 적으면 특징에 어울리는 이름이 나와요. 이름에는 장애 특성이 드러나지 않게 해요.'),
   h('div',{class:'stack',style:'max-width:900px'},h('h3',{},'우리 이야기 등장인물'),list,
    h('div',{class:'panel row'},nm,nameBtn,it,tr,h('button',{class:'pri',onclick:addOne},'+ 더하기'),altBox)),
-  h('div',{class:'extras'},h('button',{class:'pri big',onclick:()=>{if(!st.cast.length)return toast('등장인물을 한 명 이상 정해 주세요');applyCast(b);saveBook(b);placeStep();}},'이 친구들로 정해요')));}
+  h('div',{class:'extras'},h('button',{class:'pri big',onclick:()=>{if(!st.cast.length)return toast('등장인물을 한 명 이상 정해 주세요');applyCast(b);st.aiCast=false;saveBook(b);if(st.place)makePlan();else placeStep();}},'이 친구들로 정해요')));}
 function applyCast(b){const st=b.setting;const all=st.hero==='__all';const hero=all?null:(st.cast.find(c=>c.name===st.hero)||st.cast[0]);
  st.name=all?(st.cast.length>3?'우리 반 친구들':st.cast.map(c=>c.name).join(', ')):hero.name;st.kind=all?'함께 나오는 친구들':'';
  st.friends=st.cast.filter(c=>all||c!==hero).map(c=>c.name);}
@@ -564,7 +568,7 @@ JSON으로만: {"options":[{"label":"","emoji":"","why":"","fit":3}]}`,20000,'de
    const a=(r&&r.options||[]).filter(o=>o&&o.label&&!seen.includes(clip(o.label,10))).map(o=>({label:clip(o.label,10),say:clip(o.label,20),emoji:clip(o.emoji,8)||'📍',fit:+o.fit||1})).filter((o,i,l)=>l.findIndex(x=>x.label===o.label)===i);
    opts=a.filter(o=>o.fit>=3);if(opts.length<2)opts=a.filter(o=>o.fit>=2);opts=opts.slice(0,5);st.placeSeen=seen.concat(opts.map(o=>o.label)).slice(-20);}catch(e){}
   if(S.book!==b)return;top({title:'이야기 설정',undo:castScreen});}
- const pick=v=>{st.place=v;saveBook(b);confirmSetting();};
+ const pick=v=>{st.place=v;st.aiPlace=false;saveBook(b);makePlan();};
  show('setting',stepsBar(2),h('div',{class:'ask'},h('h2',{},'이야기는 어디에서 시작해요?'),h('button',{class:'spk','aria-label':'읽어 주기',onclick:()=>sayList(['이야기는 어디에서 시작해요?',...opts.map(o=>o.label)])},'🔊')),
   opts.length?h('div',{class:'grid2'},opts.map(o=>h('button',{class:'opt',onclick:()=>pick(o.label)},vis({...o,pic:o.pic||guessPic(o.label,k=>k.startsWith('pl_'))}),o.label))):h('p',{class:'note'},'주제에 맞는 장소 후보가 없어요. 아래 칸에 장소를 직접 적거나, 다른 거 보여 줘를 눌러 주세요.'),
   h('div',{class:'panel row',style:'margin-top:18px'},h('input',{id:'slotFree',placeholder:'직접 적기',style:'flex:1'}),h('button',{class:'pri',onclick:()=>{const v=clip($('#slotFree').value.trim(),12);if(!v)return toast('적어 주세요');pick(v);}},'이걸로')),
@@ -576,29 +580,43 @@ async function confirmSetting(){const b=S.book,st=b.setting;const cast=st.cast||
 서로 옷 색이 겹치지 않게.
 JSON으로만: {"looks":[{"name":"","look":""}]}`,25000);
    for(const x of (r&&r.looks||[])){const c=cast.find(y=>y.name===x.name);if(c&&!c.look)c.look=clip(x.look,60);}}catch(e){}if(S.book!==b)return;saveBook(b);}
- top({title:'우리가 정한 이야기',undo:placeStep});
+ top({title:'우리가 정한 이야기',undo:topicScreen});
  const syncLooks=()=>{const all=st.hero==='__all';const hero=cast.find(c=>c.name===st.hero);st.look=all?'':(hero&&hero.look)||'';st.friendLooks=st.friends.map(n=>(cast.find(c=>c.name===n)||{}).look||'');};
  syncLooks();
  const line=`${st.hero==='__all'?'모두가 주인공이에요':`주인공은 ${st.name}${hasBat(st.name)?'이에요':'예요'}`}. 이야기는 ${st.place}에서 시작해요.`;
- show('confirm',stepsBar(3),h('div',{class:'page'},h('div',{class:'no'},'우리가 정한 이야기'),h('div',{class:'txt'},`주제: ${b.topic.text}`),h('div',{class:'txt'},line),
+ show('confirm',stepsBar(3),h('div',{class:'page'},h('div',{class:'no'},'우리가 정한 이야기'),h('div',{class:'txt'},`주제: ${b.topic.text}`),h('div',{class:'txt'},line),b.plot?h('div',{class:'txt'},b.plot):null,
+   h('div',{class:'row'},h('button',{class:'ghost',onclick:castScreen},'등장인물 고치기'),h('button',{class:'ghost',onclick:placeStep},'장소 고치기')),
    ...cast.map(c=>h('div',{style:'border-top:2px solid #E3F2FD;padding-top:10px'},h('strong',{style:'font-size:20px'},c.name+(st.hero===c.name?' (주인공)':'')),h('div',{},c.intro||''),
     h('label',{class:'note',style:'color:#555;display:block'},'생김새(그림 단계로 넘어가요. 고칠 수 있어요)',h('input',{value:c.look||'',placeholder:'예: 노란 모자, 파란 줄무늬 티셔츠',style:'width:100%',oninput:e=>{c.look=clip(e.target.value,60);syncLooks();saveBook(b);}})),
     h('label',{class:'note',style:'color:#555;display:block'},'우리 반 학생처럼 그릴 특징(선택, 이름·진단명은 적지 않아요)',h('input',{value:c.trait||'',placeholder:'예: 휠체어를 타요, 동그란 안경, 헤드폰, 짧은 곱슬머리, 보행기',style:'width:100%',oninput:e=>{c.trait=clip(e.target.value,60);saveBook(b);}}))))),
+  b.planSig?h('details',{class:'page',style:'margin-top:12px'},h('summary',{style:'font-weight:700;font-size:18px;cursor:pointer'},'선생님만 보기: 쪽마다 일어날 일'),
+   h('p',{class:'note'},'쪽마다 큰 방향만 정해 둔 것이에요. 어떻게 할지는 학생이 골라요. 여기서 바로 고칠 수 있어요.'),
+   b.outline.map(o=>h('label',{class:'row',style:'flex-wrap:nowrap'},h('strong',{style:'min-width:3em'},o.page+'쪽'),h('input',{value:o.beat,maxlength:40,'aria-label':o.page+'쪽에 일어날 일',style:'flex:1;min-width:0',onchange:e=>{const v=clip(e.target.value.trim(),40);if(!v)return;o.beat=v;o.must='';o.why='';o.spare=[];saveBook(b);}})))):null,
   h('div',{class:'extras'},h('button',{class:'spk',onclick:()=>sayList(['우리가 정한 이야기.',line,...cast.map(c=>`${c.name}. ${c.intro||''}`),'이대로 시작할까요?'])},'🔊 읽어 주기'),
-   h('button',{class:'big',onclick:castScreen},'고칠래요'),h('button',{class:'pri big',onclick:()=>{syncLooks();saveBook(b);beginStory();}},'이대로 시작해요')));}
-const settingFlow=()=>castScreen();
+   S.settings.ai&&AI_OK()?h('button',{class:'big',onclick:()=>{b.planOld=(b.planOld||[]).concat(b.plot||[]).slice(-3);clearPlan(b);if(st.aiCast){st.cast=[];st.hero=st.name='';st.friends=[];}if(st.aiPlace)st.place='';makePlan();}},'🔄 다시 제안해 줘'):null,h('button',{class:'pri big',onclick:()=>{syncLooks();st.confirmed=true;saveBook(b);turnScreen();}},'이대로 시작해요')));}
 const castLook=(b,name)=>{const c=((b.setting&&b.setting.cast)||[]).find(x=>x.name===name);return c?[c.look,c.trait].filter(Boolean).join(', '):'';};
-async function beginStory(again){const b=S.book;b.setting.confirmed=true;b.total=b.total||S.settings.total;thinking('이야기 길을 그리고 있어요');
+/* 책 전체 짜기: 1쪽을 쓰기 전에 줄거리·물건·쪽마다 할 일을 한 번에 정함. 비어 있는 등장인물·장소도 함께 제안받고, 선생님이 정한 것은 그대로 둠 */
+const planSigOf=b=>JSON.stringify([b.topic.text,b.total,b.setting.hero,b.setting.place,(b.setting.cast||[]).map(c=>[c.name,c.intro])]);
+function clearPlan(b){b.planSig='';b.outline=[];b.plot=b.goal=b.magic=b.refrain=b.talk='';b.things=[];}
+async function makePlan(again){const b=S.book,st=b.setting;b.total=b.total||S.settings.total;
+ if(b.planSig&&b.planSig===planSigOf(b))return confirmSetting();
+ clearPlan(b);const needCast=!(st.cast||[]).length,needPlace=!st.place;top({title:'이야기 준비',undo:topicScreen});thinking('이야기 요정이 책 전체를 짜고 있어요. 1분쯤 걸려요');
  b.outline=fallbackOutline(b);const pk=PACKS[b.topic.pack];let fail=null;
  try{const r=await ai(`${head(b)}
 참여 학생 수: ${S.settings.students.length}명, 차례대로 한 쪽씩
-${pk?'이 주제의 정해진 단계(이 순서를 꼭 따라): '+pk.stages.map(x=>x[0]).join(' → ')+'\n':''}${b.total}쪽 이야기의 뼈대를 만들어. 학생들이 쪽마다 문장을 골라도 이야기가 한 줄로 이어지도록 하는 길잡이야. 그림책 동화처럼 기승전결이 또렷해야 해.
+${(b.planOld||[]).length?'지난번 제안은 마음에 안 들었어. 이것과 다른 이야기로: '+b.planOld.join(' / ')+'\n':''}${needCast?`먼저 등장인물 3명을 정해(cast). 이 이야기에서 할 몫이 서로 다르게.
+- name: 부르기 쉬운 2~3글자. 첫 글자가 서로 다르게. 실제 학생 이름처럼 보이는 흔한 사람 이름은 피하고, 장애나 약점을 드러내지 마.
+- intro: 이 이야기에서 하는 몫과 이어지는 성격이나 잘하는 일 한 문장(30자 이내, 존댓말). 이야기와 상관없는 취미는 쓰지 마.
+- look: 책 내내 똑같이 그릴 생김새(머리 모양·옷 색, 25자 이내). 옷 색은 서로 다르게.
+- hero: 주인공 한 명의 이름.
+`:''}${needPlace?`${needCast?'그다음 ':'먼저 '}시작 장소를 정해(place). 주제의 일을 초등학생이 실제로 하는 곳 이름만 2~6글자. 지어낸 장소는 주제에 적혀 있을 때만.
+`:''}${pk?'이 주제의 정해진 단계(이 순서를 꼭 따라): '+pk.stages.map(x=>x[0]).join(' → ')+'\n':''}${b.total}쪽 이야기의 뼈대를 만들어. 학생들이 쪽마다 문장을 골라도 이야기가 한 줄로 이어지도록 하는 길잡이야. 그림책 동화처럼 기승전결이 또렷해야 해.
 ${isTale(b)?'- magic: 이 이야기의 신기한 일 한 줄(30자 이내). 주제와 꼭 이어지게. 예시를 그대로 쓰지 말고 이 주제에 맞게 새로 지어(예시 느낌만: 말하는 우산이 길을 알려 줘요 / 고맙다고 말하면 씨앗이 쑥쑥 자라요 / 밤마다 교실 인형이 일기를 써요). 무섭지 않게.\n':''}- plot: 처음부터 끝까지 한 줄 줄거리(60자 이내). 기승전결이 드러나게.
 - things: 이야기 내내 쓰는 중요한 물건 1~2개와, 처음부터 끝까지 어떻게 되는지(하나에 50자 이내). 예: "과자: 상자에 들어 있음 → 꺼냄 → 접시에 담음 → 나눠 먹음". 학생이 고를 물건이면 "선물(2쪽에서 학생이 고름): 고름 → 포장함 → 건넴"처럼 적어. 여기에 없는 물건을 뒤에서 새로 꺼내지 않게.
 - talk: 인물 사이와 말투 한 줄(60자 이내). 예: "모두 같은 반 친구라 서로 반말, 선생님에게는 존댓말".
 - refrain: 이 책의 되풀이 말 한 줄(12자 이내). 인물이 친구에게 실제로 할 만한 말로(예시 느낌만: 우리 같이 해 보자 / 괜찮아, 다시 하자). 어울리는 말이 없으면 "". 유명한 책의 문장을 그대로 쓰지 마.
 - goal: 주인공이 이 이야기에서 이루고 싶은 바람 한 줄(25자 이내, 주제에 꼭 맞게, 누구에게·무엇을 분명히. 예: 깜짝 선물이면 '산타 할아버지께 깜짝 선물 드리기'). 기에서 바람이 생기고, 결(마지막 2쪽)에서 꼭 이루어져.
-- outline: 쪽마다 part(기/승/전/결), beat(이 쪽에서 일어날 일의 방향, 25자 이내), must(이 쪽에서 학생이 무엇을 고르든 꼭 일어나야 하는 일 한 가지, 20자 이내. 예: 사진을 상자에 넣음. 없으면 ""). 앞 쪽 beat 다음에 바로 일어나는 일이어야 해(시간 순서, 원인→결과).
+- outline: 쪽마다 part(기/승/전/결), beat(이 쪽에서 일어날 일의 방향, 25자 이내), must(이 쪽에서 학생이 무엇을 고르든 꼭 일어나야 하는 일 한 가지, 20자 이내. 예: 사진을 상자에 넣음. 없으면 ""). 앞 쪽 beat 다음에 바로 일어나는 일이어야 해(시간 순서, 원인→결과). why(앞 쪽의 무슨 일 때문에 이 일이 일어나는지 20자 이내. 까닭을 못 적겠으면 beat를 바꿔. 1쪽은 "").
   · 결말에서 해결하거나 모으는 것은 앞 쪽의 must로 실제로 일어난 일이어야 해. 쪽마다 같은 일의 '다음 단계'로 한 걸음 나아가. 끝난 단계를 물건만 바꿔 되풀이하거나, 새로움을 주려고 상관없는 물건·사건을 넣지 마. 모든 쪽이 '이 쪽을 빼면 이야기가 안 이어진다'여야 해.
   · 주제의 바람은 끝에서 꼭 이루어져야 해(예: 깜짝 선물이면 누구에게 줄지 앞에서 정하고, 결에서 그 사람에게 건네며 깜짝 놀라는 장면). 한 번 이룬 일은 다시 하지 마.
   · 장소가 바뀌는 쪽은 beat에 '○○로 가요'처럼 이동을 적어.
@@ -617,22 +635,29 @@ ${isTale(b)?'- magic: 이 이야기의 신기한 일 한 줄(30자 이내). 주�
   · 전(가운데 뒷부분, 3쪽쯤, 12쪽 책이면 8~10쪽): 작은 어려움이나 뜻밖의 일이 생기고, 바로 풀리지 않아 친구들이 힘을 모아 조금씩 풀어 감(무섭거나 다치지 않게, 위험한 행동 없이)
   · 결(마지막 2쪽): 마지막 해결과 주제의 배움을 담아 따뜻하게 끝맺음
   · 구체 내용(무엇을, 어떻게)은 정하지 마. 학생이 고를 거야.
-- 등장인물이 ${castNames(b).length}명이야: ${castNames(b).join(', ')}. 모든 인물이 꼭 한 번 이상 나와야 해. 한 쪽에 처음 나오는 인물은 1~2명까지, ${Math.ceil(b.total/2)}쪽 안에 모두 등장시키고, 등장한 인물은 그 뒤로도 함께 다녀. 전·결에는 모두 함께 있어.
+- ${needCast?'등장인물은 위에서 정한 3명이야.':`등장인물이 ${castNames(b).length}명이야: ${castNames(b).join(', ')}.`} 모든 인물이 꼭 한 번 이상 나와야 해. 한 쪽에 처음 나오는 인물은 1~2명까지, ${Math.ceil(b.total/2)}쪽 안에 모두 등장시키고, 등장한 인물은 그 뒤로도 함께 다녀. 전·결에는 모두 함께 있어.
   · focus: 이 쪽의 중심 인물 1명. 모든 인물이 고루 한 번 이상 중심이 되게 돌아가며 정해(처음 나오는 쪽에서는 그 인물).
   · cast: 이 쪽에 나오는 인물 이름들 / new: 이 쪽에서 처음 나오는 인물 이름들
 - choice_type: 이 쪽에서 학생이 고를 거리. what(무엇을 할까)/how(어떻게 할까)를 주로 쓰고, where/who는 이야기 흐름상 장소·인물이 바뀌어도 되는 쪽에서만. where인 쪽의 beat·must에는 장소 이름을 쓰지 마(학생이 고를 거야). who인 쪽에는 처음 나오는 인물을 정하지 마.
 - 안전·생활 주제면 safety_steps에 바른 순서를 적고 beat가 그 순서를 그대로 따르게 해.
 - 꼭 넣을 내용·장면이 있으면 그 순서대로 beat에 골고루 나눠 넣어.
 - spare: 쪽마다 예비 선택지 문장 3개(그 쪽 beat 안에서, 앞 쪽 beat에 이어지게, 35자 이내 존댓말 동화체, 주인공 이름 그대로). 이야기 요정이 잠깐 쉴 때 대신 보여 줄 거야.
-JSON으로만: {"magic":"","plot":"","things":[""],"talk":"","refrain":"","goal":"","outline":[{"page":1,"part":"기","beat":"","must":"","cast":[],"new":[],"focus":"","choice_type":"what","spare":["","",""]}],"safety_steps":[]}`,60000,'outline');
-  const o=(r&&r.outline||[]);if(o.length>=b.total-1){b.outline=Array.from({length:b.total},(_,i)=>{const x=o[i]||b.outline[i];return {page:i+1,part:PARTS[x.part]?x.part:partFor(i+1,b.total),beat:clip(x.beat,40),must:clip(x.must||'',40),focus:clip(x.focus||'',12),cast:Array.isArray(x.cast)?x.cast.map(y=>clip(y,12)):[],new:Array.isArray(x.new)?x.new.map(y=>clip(y,12)):[],type:TYPES[x.choice_type]?x.choice_type:b.outline[i].type,spare:Array.isArray(x.spare)?x.spare.filter(Boolean).slice(0,4).map(y=>clip(y,70)):[]};});b.safety=(r.safety_steps||[]).map(x=>clip(x,40)).slice(0,10);b.plot=clip(r.plot,90);b.things=(Array.isArray(r.things)?r.things:[]).filter(Boolean).slice(0,3).map(x=>clip(x,80));b.talk=clip(r.talk||'',90);b.refrain=clip(r.refrain||'',20);b.goal=clip(r.goal||'',40);b.magic=isTale(b)?clip(r.magic,50):'';
+- 다 짠 다음 1쪽부터 이어 읽고, 물건이 갑자기 생기거나 바뀌는 곳, 까닭 없이 일어나는 일, 같은 일이 되풀이되는 곳을 고친 뒤에 답해.
+JSON으로만: {${needCast?'"cast":[{"name":"","intro":"","look":""}],"hero":"",':''}${needPlace?'"place":"",':''}"magic":"","plot":"","things":[""],"talk":"","refrain":"","goal":"","outline":[{"page":1,"part":"기","beat":"","why":"","must":"","cast":[],"new":[],"focus":"","choice_type":"what","spare":["","",""]}],"safety_steps":[]}`,60000,'outline');
+  const o=(r&&r.outline||[]);if(o.length>=b.total-1){
+   if(needCast){const cs=(Array.isArray(r.cast)?r.cast:[]).filter(c=>c&&c.name).slice(0,5).map(c=>({draft:'',name:clip(String(c.name).trim(),8),intro:clip(c.intro,80),look:clip(c.look,60),trait:'',alts:[],locked:false})).filter((c,i,l)=>l.findIndex(x=>x.name===c.name)===i);if(!cs.length)throw new Error('인물 없음');
+    st.cast=cs;st.hero=cs.some(c=>c.name===r.hero)?r.hero:cs[0].name;st.aiCast=true;applyCast(b);}
+   if(needPlace){const pl=clip(String(r.place||'').trim(),12);if(!pl)throw new Error('장소 없음');st.place=pl;st.aiPlace=true;}
+   b.outline=Array.from({length:b.total},(_,i)=>{const x=o[i]||b.outline[i];return {page:i+1,part:PARTS[x.part]?x.part:partFor(i+1,b.total),beat:clip(x.beat,40),why:i?clip(x.why||'',30):'',must:clip(x.must||'',40),focus:clip(x.focus||'',12),cast:Array.isArray(x.cast)?x.cast.map(y=>clip(y,12)):[],new:Array.isArray(x.new)?x.new.map(y=>clip(y,12)):[],type:TYPES[x.choice_type]?x.choice_type:b.outline[i].type,spare:Array.isArray(x.spare)?x.spare.filter(Boolean).slice(0,4).map(y=>clip(y,70)):[]};});b.safety=(r.safety_steps||[]).map(x=>clip(x,40)).slice(0,10);b.plot=clip(r.plot,90);b.things=(Array.isArray(r.things)?r.things:[]).filter(Boolean).slice(0,3).map(x=>clip(x,80));b.talk=clip(r.talk||'',90);b.refrain=clip(r.refrain||'',20);b.goal=clip(r.goal||'',40);b.magic=isTale(b)?clip(r.magic,50):'';
    {/* 한 번 나온 인물은 뒤 쪽에도 함께(말없이 사라지지 않게), 처음 나올 인물이 정해진 쪽은 '누구를 만날까'가 아니라 '어떻게' 고르기 */const seen=[];b.outline.forEach(x=>{x.cast=[...new Set([...seen,...x.cast])];x.cast.forEach(n=>{if(!seen.includes(n))seen.push(n);});if(x.type==='who'&&x.new.length)x.type='how';});}
    if(b.total>=8&&b.outline.filter(x=>x.part==='전').length<2)b.outline.forEach((x,i)=>{x.part=partFor(i+1,b.total);});}else throw new Error('짧은 대답');}catch(e){fail=e;}
  if(S.book!==b)return;
- if(fail&&again!==true&&S.settings.ai&&AI_OK()&&!/no-ai|off/.test(fail.message))return beginStory(true); /* 한 번은 저절로 다시 */
- if(fail&&S.settings.ai&&AI_OK()){thinking('이야기 길을 만들지 못했어요');dialog('이야기 요정이 이야기 길을 만들지 못했어요',h('p',{},'이유: '+(AI_ERR||clip(fail.message,40))+'. 조금 뒤에 다시 해 보면 대부분 돼요. 준비한 문장으로 시작하면 주제와 잘 안 맞을 수 있어요.'),
-  [['다시 해 보기',beginStory,'pri'],['준비한 문장으로 시작',()=>{fixCast(b);saveBook(b);turnScreen();}],['처음으로',home]]);return;}
- fixCast(b);saveBook(b);turnScreen();}
+ if(fail&&again!==true&&S.settings.ai&&AI_OK()&&!/no-ai|off/.test(fail.message))return makePlan(true); /* 한 번은 저절로 다시 */
+ if(S.screen!=='think')return; /* 기다리는 사이 되돌리기를 누름 */
+ const ready=!!(st.cast||[]).length&&!!st.place;
+ if(fail&&S.settings.ai&&AI_OK()){dialog('이야기 요정이 이야기를 짜지 못했어요',h('p',{},'이유: '+(AI_ERR||clip(fail.message,40))+'. 조금 뒤에 다시 해 보면 대부분 돼요.'+(ready?' 준비한 문장으로 시작하면 주제와 잘 안 맞을 수 있어요.':'')),
+  [['다시 해 보기',()=>makePlan(),'pri'],ready?['준비한 문장으로 시작',()=>{fixCast(b);saveBook(b);confirmSetting();}]:['하나씩 직접 정하기',castScreen],['처음으로',home]]);return;}
+ fixCast(b);if(!fail)b.planSig=planSigOf(b);saveBook(b);confirmSetting();}
 function packStages(b){const p=PACKS[b.topic.pack];return p?p.stages:GEN;}
 const stageFor=(no,total,n)=>total<=1?0:Math.min(n-1,Math.round((no-1)*(n-1)/(total-1)));
 function fallbackOutline(b){const st=packStages(b);const ml=mustList(b);return Array.from({length:b.total},(_,i)=>({page:i+1,beat:ml.length?ml[Math.min(ml.length-1,Math.floor(i*ml.length/b.total))]:st[stageFor(i+1,b.total,st.length)][0],type:i%2?'how':'what',part:partFor(i+1,b.total),cast:[],new:[],spare:[]}));}
@@ -746,9 +771,30 @@ JSON으로만: {"text":"","state":{"time":"","place":"","present":[],"met":[],"t
   const L=lead(text);if(L&&b.pages.slice(-3).some(p=>lead(p.text)===L)){const rest=text.slice(L.length).trim().replace(/^,\s*/,'');if(rest.length>8)text=rest;}}
  if(text.length>(no===1?95:75)&&!short){try{return await polish(b,pick,no,text);}catch(e){}}
  const st=r.state||{};return {text,state:{time:clip(st.time,20),place:clip(st.place,20),present:(st.present||[]).slice(0,6).map(x=>clip(x,12)),met:(st.met||[]).slice(0,10).map(x=>clip(x,12)),things:(Array.isArray(st.things)?st.things:[]).slice(0,3).map(x=>clip(x,40)),did:clip(st.did,30)}};}
+/* 쓴 뒤 검사: 글을 쓴 요청과 따로, 앞 쪽들과 맞춰 읽고 어긋나면 그 쪽만 고침. 검사가 안 되면 쓴 글을 그대로 씀 */
+async function checkPage(b,pick,no,res){const o=b.outline[no-1]||{};
+ try{const r=await ai(`너는 그림동화책 편집자야. ${no}쪽 글이 앞 쪽들과 맞는지 꼼꼼히 읽고, 어긋난 곳만 고쳐 줘.
+주제: ${b.topic.text}${b.things&&b.things.length?'\n이야기 물건: '+b.things.join(' / '):''}
+인물: ${castNames(b).join(', ')} / ${b.talk||TALK}
+앞 쪽들:
+${pagesTxt(b)}${b.state?'\n'+stateTxt(b):''}
+${no}쪽에서 일어날 일: ${o.beat||''}${o.new&&o.new.length?`\n${no}쪽에 처음 나오는 인물: ${o.new.join(', ')}`:''}
+학생이 고른 문장: 「${pick}」
+${no}쪽 글: 「${res.text}」
+하나씩 확인해:
+1. 물건: 앞 쪽의 물건이 까닭 없이 다른 물건·그릇으로 바뀌었나? 없던 물건이 갑자기 나왔나?
+2. 되풀이: 이미 끝난 일을 또 하나?
+3. 상관: 빼도 이야기가 이어지는 소개·취미·꾸밈말·흉내말이 있나?
+4. 대사: 그 사람이 그 상대에게 실제로 할 말인가? 친구끼리 존댓말이나 표어처럼 말하지 않나?
+5. 이어짐: 앞 쪽 바로 다음에 읽었을 때 까닭이 통하나? 인물이나 장소가 말없이 바뀌었나?
+고칠 때: 학생이 고른 행동은 그대로 두고 어긋난 낱말만 바꿔. 존댓말 동화체, ${no===1?90:60}자 이내. 문제가 없으면 ok를 true, text를 ""로. 고쳤으면 things에 물건의 지금 모습, did에 이 쪽에서 끝난 일(15자 이내)을 고친 글에 맞게 적어.
+JSON으로만: {"ok":true,"why":"","text":"","things":[],"did":""}`,20000,'default');
+  if(r&&r.ok===false&&r.text){const t=thinMimic(b,stripLooks(b,clip(r.text,140).trim()),pick);
+   if(t.length>=8&&t.length<=(no===1?110:85))return {...res,text:t,fixed:clip(r.why,40)||'앞 쪽과 맞춤',state:{...res.state,things:Array.isArray(r.things)&&r.things.length?r.things.slice(0,3).map(x=>clip(x,40)):res.state.things,did:clip(r.did||'',30)}};}}catch(e){}
+ return res;}
 async function pageConfirm(redo){const b=S.book,c=b.cur,s=curStu(b);const lp=b.pages[b.pages.length-1];
  if(S.settings.ai&&(!c.polished||redo)&&!c.plain){thinking('이야기 요정이 고른 문장을 앞 이야기와 이어 붙이고 있어요');
-  try{c.polished=await polish(b,c.pick.sentence,c.no);c.usePlain=false;}catch(e){if(!c.polished)toast('다듬기가 안 돼서 고른 문장 그대로 써요',2600);}
+  try{const w=await polish(b,c.pick.sentence,c.no);if(S.book!==b||b.cur!==c)return;c.polished=await checkPage(b,c.pick.sentence,c.no,w);c.usePlain=false;}catch(e){if(!c.polished)toast('다듬기가 안 돼서 고른 문장 그대로 써요',2600);}
   if(S.book!==b||b.cur!==c)return;saveBook(b);}
  top({title:`${c.no}쪽 / ${b.total}쪽`,stu:s,menu:true,undo:()=>{c.log.undo++;c.pick=null;c.polished=null;c.usePlain=false;saveBook(b);storyChoose();}});
  const txt=()=>c.polished&&!c.usePlain?c.polished.text:c.pick.sentence;
